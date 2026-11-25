@@ -10,7 +10,7 @@ from streamlink.stream.hls import MuxedHLSStream
 from pathlib import Path
 from flask import Flask, Response, request,send_file,stream_with_context
 from streamlink.stream.stream import Stream
-from .plugins import Site_plugin,Development,Sportsurge, Dudestream, Nbabite, Streameast,Sportusa,Crackstreams,Playlist_request
+from .plugins import Site_plugin,Development,Sportsurge, Streameast,Crackstreams,Playlist_request
 import os
 from datetime import datetime,timedelta,timezone
 from zoneinfo import ZoneInfo
@@ -134,74 +134,6 @@ class Stream_manager:
     def get_stream_chunk(self,quality: str,bytes: int = 64 * 1024):
         return self.stream_fd[quality].read(bytes)
     
-    def stream(self):
-        self.streaming = True
-        if not self.cached_streams:
-            self.update_cached_streams()
-        attempts = 1
-        while attempts <= 3 and self.streaming:
-            try:
-                yield from self._stream()
-            except Exception as e:
-                print(e)
-                print(f"Attempting to update m3u8 url ({attempts} of {3})")
-                attempts += 1
-                self.get_m3u8_link()
-                self.update_hls_url()
-                self.update_cached_streams()
-
-    def _stream(self):
-        self.open_stream("best")
-        while True:
-            data = self.get_stream_chunk("best")
-            if not data:
-                print("Stream has ended")
-                self.streaming = False
-                break
-            yield data
-
-    def get_playlist(self):
-        self.wait_for_cached_stream_initilization()
-        stream = self.cached_streams["best"]
-        if isinstance(stream,MuxedHLSStream):
-            playlist_url = self.get_url_from_muxxed(stream)
-        else:
-            print(stream.args)
-            playlist_url = stream.url
-        playlist_contents = requests.get(playlist_url,headers=self.m3u8_link.all_headers)
-        playlist_contents.raise_for_status()
-        playlist_conditioned = self.replace_relative_with_full_url(playlist_url,playlist_contents.text)
-        return playlist_conditioned
-    
-    def get_url_from_muxxed(self,stream: MuxedHLSStream) -> str:
-        video_stream,audio_stream = stream.substreams
-        url = video_stream.url
-        return url
-    
-    def replace_relative_with_full_url(self,base_url: str,playlist: str):
-        output = []
-        for line in playlist.splitlines():
-            if not self.is_url_line(line) or not self.is_relative_url(line):
-                output.append(line)
-            elif self.is_relative_url(line):
-                output.append(urljoin(base_url,line.strip()))
-            else:
-                pass
-        return "\n".join(output) + "\n"   
-
-    def is_url_line(self,line: str) -> bool:
-        return (not line.startswith("#")) and bool(line.split())
-
-    def is_relative_url(self,line: str) -> bool:
-        return not line.startswith("http")
-
-    def wait_for_cached_stream_initilization(self):
-        while not self.cached_streams:
-            pass
-
-
-
-
 
 class Stream_coordinator:
     def __init__(self):
@@ -240,7 +172,7 @@ def waiting_for_stream_playlist(stream_id: str) -> str:
 COORDINATOR = Stream_coordinator()
 
 @app.get("/<string:sport>/<int:channel_index>")
-def restream(sport: str, channel_index: int):
+async def restream(sport: str, channel_index: int):
     if request.method == "HEAD":
         return Response(status=200, mimetype="application/vnd.apple.mpegurl")
 
@@ -259,9 +191,9 @@ def restream(sport: str, channel_index: int):
             stream = Crackstreams(game)
             COORDINATOR.add_stream(game.id,stream)
         
-
+        playlist = await COORDINATOR.streams[game.id].get_playlist_local()
         return Response(
-            COORDINATOR.streams[game.id].get_playlist_local(),
+            playlist,
             mimetype="application/vnd.apple.mpegurl"
         )
 
@@ -279,7 +211,7 @@ def send_seed_video() -> Response:
 
 @app.get("/playlist/<string:stream_id>/segments/<string:segment_id>.ts")
 def serve_segment(stream_id: str, segment_id: str):
-    return COORDINATOR.streams[stream_id].stream_repackager.serve_segment(segment_id)
+    return COORDINATOR.streams[stream_id]._stream_repackager.serve_segment(segment_id)
 
 
         
@@ -315,16 +247,30 @@ def waiting(stream_id: str):
 
 
 @app.get("/development")
-def development():
+async def development():
     if request.method == "HEAD":
         return Response(status=200, mimetype="application/vnd.apple.mpegurl")
-    if not "dev" in COORDINATOR.streams:
-        COORDINATOR.add_stream("development",
-            Development("https://www.earthcam.com/usa/florida/lauderdalebythesea/town/?cam=lbts_beach")
+    if not "development" in COORDINATOR.streams:
+        #COORDINATOR.add_stream("development",
+            #Development("https://crackstreams.mx/stream/nfl-network")
             #Development("https://crackstreams.mx/stream/new-york-knicks-vs-indiana-pacers")
         #COORDINATOR.add_stream_manager(Stream_manager("dev","https://tvsportslive.fr/69371-2/"))
+        #)
+
+        COORDINATOR.add_stream("development",
+            Crackstreams(
+                game=Game(
+                    "development",
+                    "development",
+                    "ESPN",
+                    "Live",
+                    "time_1",
+                    "time_2",
+                    "development"
+                )
+            )
         )
-    local_playlist = COORDINATOR.streams["development"].get_playlist_local()
+    local_playlist = await COORDINATOR.streams["development"].get_playlist_local()
     return Response(
         local_playlist,
         mimetype="application/vnd.apple.mpegurl"
