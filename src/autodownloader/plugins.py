@@ -64,7 +64,12 @@ def read_file_chunks(path):
         while chunk := f.read(188*100):
             yield chunk
 
-class Stream_repackager:
+class Stream_repackager(ABC):
+    @abstractmethod
+    def playlist(self):
+        pass
+
+class Stream_repackager_ffmpeg(Stream_repackager):
     segment_parent_dir: ClassVar[Path] = Path("/dev/shm/sportstream")
     host_address: ClassVar[str] = "http://192.168.50.109:8900"
 
@@ -156,6 +161,18 @@ class Stream_repackager:
         )
 
 
+class Stream_repackager_manual(Stream_repackager):
+    def __init__(self,stream_id: str, playlist_request: Playlist_request):
+        self.initialize_state_vars()
+        self.stream_id = stream_id
+        self.playlist_request = playlist_request
+        self.set_output_dir()
+
+    def initialize_state_vars(self):
+        self.last_segment_id_written = None
+    def set_output_dir(self):
+        self.output_dir = self.segment_parent_dir / f"{self.stream_id}/"
+
 class Site_plugin(ABC):
     def __init__(self,game: Game):
         self.game = game
@@ -189,9 +206,9 @@ class Site_plugin(ABC):
         )    
         return await context.new_page()
     
-    async def set_stream_repackager(self) -> Stream_repackager:
+    async def set_stream_repackager(self) -> Stream_repackager_ffmpeg:
         playlist_request = await self.get_playlist_request()
-        self._stream_repackager = Stream_repackager(self.game.id,playlist_request)
+        self._stream_repackager = Stream_repackager_ffmpeg(self.game.id,playlist_request)
         return self._stream_repackager
 
     async def get_playlist_request(self) -> Playlist_request:
