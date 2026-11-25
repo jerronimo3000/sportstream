@@ -12,6 +12,7 @@ import re
 from flask import Response
 import time
 import sys
+import threading
 
 
 
@@ -55,7 +56,7 @@ async def intercept_playlist_request(page,url: str,match_string: str) -> Request
     async with page.expect_response(lambda r: match_string in r.headers.get("content-type","").lower(),timeout=30000) as response_info:
         await page.goto(url)
     response_val = await response_info.value
-    print(await response_val.body())
+    #print(await response_val.body())
     time.sleep(5)
     return response_val.request
 
@@ -65,6 +66,9 @@ def read_file_chunks(path):
             yield chunk
 
 class Stream_repackager(ABC):
+    segment_parent_dir: ClassVar[Path] = Path("/dev/shm/sportstream")
+    host_address: ClassVar[str] = "http://192.168.50.109:8900"
+
     @abstractmethod
     def playlist(self):
         pass
@@ -163,16 +167,108 @@ class Stream_repackager_ffmpeg(Stream_repackager):
 
 class Stream_repackager_manual(Stream_repackager):
     def __init__(self,stream_id: str, playlist_request: Playlist_request):
-        self.initialize_state_vars()
+        self._initialize_state_vars()
         self.stream_id = stream_id
         self.playlist_request = playlist_request
-        self.set_output_dir()
+        self._set_output_dir()
 
-    def initialize_state_vars(self):
-        self.last_segment_id_written = None
-    def set_output_dir(self):
+    def playlist(self) -> str:
+        pass
+
+    def _initialize_state_vars(self):
+        self._downloaded_segments = []
+
+    def _set_output_dir(self):
         self.output_dir = self.segment_parent_dir / f"{self.stream_id}/"
+    def start(self):
+        segment_downloader = threading.Thread(target=self.update_local_stream_data,daemon=True)
+        segment_downloader.start()
 
+    def update_local_stream_data(self):
+        site_playlist = self._get_site_playlist()
+        new_segment_urls = self._get_new_segment_urls(site_playlist)
+        segments_raw = self._download_segments(new_segment_urls)
+        segments_ts = self._convert_segments_to_ts(segments_raw)
+        self._save_segments(segments_ts)
+        self._update_downloaded_segments_log(segments_ts)
+        self._write_playlist_file()
+        self._remove_old_segments()
+
+    def _get_site_playlist(self) -> str:
+        pass
+
+    def _get_new_segment_urls(self,site_playlist: str) -> dict[int,str]:
+        segment_urls = self._get_segment_urls(site_playlist)
+        return segment_urls
+    
+    def _get_segment_urls(self,playlist: str) -> dict[int,str]:
+        return Segment_url_retriever(playlist).get_segment_urls()
+
+    def _download_segments(self,segment_urls: str) -> dict:
+        pass
+
+    def _convert_segments_to_ts(self,segments: dict) -> dict:
+        pass
+
+    def _save_segments(self,segments: dict):
+        pass
+
+    def _update_downloaded_segments_log(self,new_segments: dict):
+        pass
+
+    def _write_playlist_file(self):
+        pass
+
+    def _remove_old_segments(self):
+        pass
+
+class Segment_url_retriever:
+    segment_id_identifier = "#EXT-X-MEDIA-SEQUENCE"
+    segment_id_start_pos = len(segment_id_identifier) + 1
+
+    def __init__(self,playlist: str):
+        self.playlist = playlist.splitlines()
+
+    def get_segment_urls(self) -> dict[int,str]:
+        sequence_lines = self._get_sequence_lines()
+        segment_urls = self._extract_segment_id_and_url(sequence_lines)
+        return segment_urls
+
+    def _get_sequence_lines(self) -> list[int]:
+        sequence_lines = []
+        for i,line in enumerate(self.playlist):
+            if "EXT-X-MEDIA-SEQUENCE" in line:
+                sequence_lines.append(i)
+        return sequence_lines
+
+    def _extract_segment_id_and_url(self,sequence_lines: list[int]) -> dict[int,str]:
+        segments = {}
+        for segment_line_num in sequence_lines:
+            segment_line = self.playlist[segment_line_num]
+            id = self._get_sequence_id(segment_line)
+            url = self._get_segment_url(segment_line_num)
+            segments[id] = url
+        return segments
+
+    def _get_sequence_id(self,id_line: str) -> int:
+        return int(id_line[self.segment_id_start_pos:(len(id_line) + 1)])
+
+    def _get_segment_url(self,segment_line_num: int) -> str:
+        for i in range(segment_line_num,len(self.playlist)+1):
+            line = self.playlist[i]
+            if not line.strip().startswith("#"):
+                return line.strip()
+
+    def _get_url_lines(self) -> list[int]:
+        url_lines = []
+        for i,line in enumerate(self.playlist):
+            if not line.startswith("#"):
+                url_lines.append(i)
+        return url_lines
+
+def get_key_location(segment_urls: list[str]) -> dict[str,int]:
+    pass
+    
 class Site_plugin(ABC):
     def __init__(self,game: Game):
         self.game = game

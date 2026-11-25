@@ -262,8 +262,8 @@ async def development():
                 game=Game(
                     "development",
                     "development",
-                    "ESPN",
-                    "Live",
+                    "NFL",
+                    "network",
                     "time_1",
                     "time_2",
                     "development"
