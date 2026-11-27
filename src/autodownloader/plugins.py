@@ -339,12 +339,13 @@ class Site_plugin(ABC):
         self._page = None
 
 
-class Crackstreams(Site_plugin):
-    game_page_url_prefix: ClassVar[str] = "https://crackstreams.mx"
+class Crackstreams_mx(Site_plugin):
+    domain_suffix = "mx"
+    game_page_url_prefix: ClassVar[str] = f"https://crackstreams.{domain_suffix}"
     base_urls: ClassVar[dict[str,str]] = {
-        "development": "https://crackstreams.mx/league/nflstreams",
-        "basketball": "https://crackstreams.mx/league/nbastreams",
-        "football": "https://crackstreams.mx/league/nflstreams",
+        "development": f"https://crackstreams.{domain_suffix}/league/nflstreams",
+        "basketball": f"https://crackstreams.{domain_suffix}/league/nbastreams",
+        "football": f"https://crackstreams.{domain_suffix}/league/nflstreams",
     }
      
     @property 
@@ -370,6 +371,44 @@ class Crackstreams(Site_plugin):
     def get_game_card_elem(self,page):
         elem = page.locator("a.card").filter(has_text=self.game.team_1).filter(has_text=self.game.team_2).first
         return elem
+
+class Crackstreams_st(Site_plugin):
+    domain_suffix = "st"
+    game_page_url_prefix: ClassVar[str] = f"https://crackstreams.{domain_suffix}"
+    base_urls: ClassVar[dict[str,str]] = {
+        "development": f"https://crackstreams.{domain_suffix}/NFL",
+        "basketball": f"https://crackstreams.{domain_suffix}/NBA",
+        "football": f"https://crackstreams.{domain_suffix}/NFL",
+    }
+     
+    @property 
+    def base_url(self) -> str:
+        sport = self.game.sport
+        return self.base_urls[sport]
+
+    @property
+    async def stream_page_url(self) -> str:
+        if self._stream_page_url is None:
+            await self.set_stream_page_url()
+        return self._stream_page_url
+
+    async def set_stream_page_url(self) -> str:
+        page = await self.instantiate_page()
+        await page.goto(self.base_url)
+        game_elem =  self.get_game_card_elem(page)
+        game_stream_list_url_suffix = await game_elem.get_attribute("href")
+        game_stream_list_url = self.game_page_url_prefix + game_stream_list_url_suffix
+        print(game_stream_list_url)
+        await page.goto(game_stream_list_url)
+        game_stream_elem = self.get_game_card_elem(page)
+        game_page_url= await game_stream_elem.get_attribute("href")
+        print(game_page_url)
+        self._stream_page_url = game_page_url
+
+    def get_game_card_elem(self,page):
+        elem = page.locator(f"a[href*='{self.game.team_1}']").first
+        return elem
+
 
 
 class Development(Site_plugin):

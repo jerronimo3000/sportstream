@@ -1,4 +1,4 @@
-from autodownloader.plugins import Crackstreams,Streameast
+from autodownloader.plugins import Crackstreams_mx,Streameast
 import pytest
 from pytest import fixture
 from autodownloader.game_data import Game
@@ -13,6 +13,6 @@ def test_crackstreams():
         time_end="78910",
         id="12345"
     )
-    site = Crackstreams(game=game)
+    site = Crackstreams_mx(game=game)
     assert site.stream_page_url == "https://crackstreams.mx/stream/nba-24-7-live-stream"
     #print(site.get_playlist_local())

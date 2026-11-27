@@ -10,7 +10,7 @@ from streamlink.stream.hls import MuxedHLSStream
 from pathlib import Path
 from flask import Flask, Response, request,send_file,stream_with_context
 from streamlink.stream.stream import Stream
-from .plugins import Site_plugin,Development,Sportsurge, Streameast,Crackstreams,Playlist_request
+from .plugins import *
 import os
 from datetime import datetime,timedelta,timezone
 from zoneinfo import ZoneInfo
@@ -188,7 +188,7 @@ async def restream(sport: str, channel_index: int):
                
         if not game.id in COORDINATOR.streams:
             print(f"Adding game to coordinator ({game.id})")
-            stream = Crackstreams(game)
+            stream = Crackstreams_st(game)
             COORDINATOR.add_stream(game.id,stream)
         
         playlist = await COORDINATOR.streams[game.id].get_playlist_local()
@@ -258,12 +258,12 @@ async def development():
         #)
 
         COORDINATOR.add_stream("development",
-            Crackstreams(
+            Crackstreams_st(
                 game=Game(
                     "development",
                     "development",
-                    "NFL",
-                    "network",
+                    "broncos",
+                    "steelers",
                     "time_1",
                     "time_2",
                     "development"
@@ -355,46 +355,6 @@ def get_channels_m3u(m3u_file: str):
     if not os.path.exists(m3u_path):
         return Response("#EXTM3U\n", mimetype="audio/x-mpegurl"), 404
     return send_file(m3u_path, mimetype="audio/x-mpegurl")
-
-
-class Recording_writer:
-    def __init__(self,game: Game):
-        self.game = game
-
-    @cached_property
-    def sport_data(self):
-        return get_sport_data()
-
-    def recording_end_filepath(self) -> str:
-        season = self.get_season()
-        game_month= convert_to_str_with_leading_zeroes(datetime.fromisoformat(self.game.time_start).month,2)
-        game_day = convert_to_str_with_leading_zeroes(datetime.fromisoformat(self.game.time_start).day,2)
-        return f"{self.game.league} {self.game.sport}/Season {season}/{self.game.league} {self.game.sport} - S{season}E{game_month}{game_day} - {self.game.team_1} @ {self.game.team_2}.ts"
-
-
-    def get_season(self):
-        game_month = datetime.fromisoformat(self.game.time_start).month
-        game_year = datetime.fromisoformat(self.game.time_start).year
-
-        if self.season_crosses_years and game_month < self.league_month_end:
-            season = game_year - 1
-        else:
-            season = game_year
-        return season
-        
-    
-    @cached_property    
-    def season_crosses_years(self):
-        return self.league_month_end <= self.league_month_start
-
-    @cached_property
-    def league_month_start(self) -> int:
-        return self.sport_data["sports"][self.game.sport]["leagues"][self.game.league]["month_start"]
-
-    @cached_property
-    def league_month_end(self) -> int:
-        return self.sport_data["sports"][self.game.sport]["leagues"][self.game.league]["month_end"]
-
 
 
 def start_server():
