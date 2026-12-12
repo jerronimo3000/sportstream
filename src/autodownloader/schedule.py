@@ -12,6 +12,7 @@ import xmltv
 import xml.etree.ElementTree as ET
 from xml.dom import minidom
 import copy
+import requests
 
 class Schedule_generator_from_calendar(ABC):
     @abstractmethod
@@ -362,6 +363,38 @@ class M3u_channel_string_creator:
 
         full_m3u_string = [m3u_line_1,m3u_line_2]
         return full_m3u_string
+
+class Calendar_source_downloader:
+    def __init__(self,sources_file: Path | str = Path(__file__).resolve().parent / "data/calendar_sources.json"):
+        self.sources_file = sources_file
+
+    @cached_property
+    def calendar_sources(self):
+        with open(self.sources_file) as f:
+            return json.load(f)
+
+    def download_all_calendars(self):
+        for league,url in self.calendar_sources.items():
+            self.download_calendar(league,url)
+
+    def download_calendar(self,league: str,url: str):
+        try:
+            response = requests.get(url,timeout=30)
+            response.raise_for_status()
+        except requests.RequestException as error:
+            print(f"Failed to download {league} calendar: {error}")
+            return
+
+        destination = self.get_calendar_file_path(league)
+        with open(destination,"wb") as f:
+            f.write(response.content)
+        print(f"Downloaded {league} calendar to {destination.name}")
+
+    def get_calendar_file_path(self,league: str) -> Path:
+        return Path(__file__).resolve().parent / "data" / f"{league}_cal.ics"
+
+calendar_downloader = Calendar_source_downloader()
+calendar_downloader.download_all_calendars()
 
 scheduler_NBA = Schedule_generator_from_calendar_NBA()
 schedule_NBA = scheduler_NBA.generate_schedule_from_calendar()

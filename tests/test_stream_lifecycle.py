@@ -9,9 +9,8 @@ def livestream_site() -> str:
     return "https://kick.com/yodhaleague"
     #return "https://v2.streameast.ga/mlb/tampa-bay-rays-vs-new-york-yankees-4/"
 @fixture
-def m3u8_link(livestream_site) -> str:
-    m3u8_link = get_playlist_request(livestream_site)
-    return m3u8_link
+def m3u8_link(livestream_site) -> Playlist_request:
+    return detect_stream_sync(livestream_site)
 
 @fixture
 def stream_manager(livestream_site):

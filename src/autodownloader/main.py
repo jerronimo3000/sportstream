@@ -11,6 +11,7 @@ from pathlib import Path
 from flask import Flask, Response, request,send_file,stream_with_context
 from streamlink.stream.stream import Stream
 from .plugins import *
+from .stream_detector import detect_stream_sync
 import os
 from datetime import datetime,timedelta,timezone
 from zoneinfo import ZoneInfo
@@ -52,9 +53,9 @@ def attempt_function(function: callable,arguments: dict = {},num_retries: int = 
 
 
 class Stream_manager:
-    def __init__(self,stream_id: str,game_page_url: str, m3u8_link: Playlist_request = None):
-        self.stream_id = stream_id
+    def __init__(self,game_page_url: str, stream_id: str | None = None, m3u8_link: Playlist_request = None):
         self.game_page_url = game_page_url
+        self.stream_id = stream_id or game_page_url
         self.initialize_m3u8_variables(m3u8_link)
         self.initialize_stream_variables()
         self.initialize_session()
@@ -62,13 +63,10 @@ class Stream_manager:
         self.initialize_stream_repackager()
 
     def initialize_stream_repackager(self):
-        if Playlist_request is None:
-            self.get_m3u8_link()
-        self.stream_repackager = Stream_repackager(self.stream_id,playlist_request=self.m3u8_link)
+        self.stream_repackager = Stream_repackager_ffmpeg(self.stream_id,playlist_request=self.m3u8_link)
         
     def initialize_m3u8_variables(self,m3u8_link: Playlist_request):
-        if m3u8_link is None:
-            self.get_m3u8_link()
+        self.m3u8_link = m3u8_link if m3u8_link is not None else self.get_m3u8_link()
         self.update_hls_url()
     def initialize_stream_variables(self):
         self.stream_fd: dict[str,StreamIO] = {}
@@ -87,8 +85,8 @@ class Stream_manager:
     def stop_threading(self):
         if self.warmer_thread and self.warmer_thread.is_alive():
             self.warmer_thread.join(timeout=2)
-    def get_m3u8_link(self):
-        self.m3u8_link = get_playlist_request(self.game_page_url)
+    def get_m3u8_link(self) -> Playlist_request:
+        return detect_stream_sync(self.game_page_url)
     def update_hls_url(self):
         m3u8_url = self.m3u8_link.url
         self.hls_url = m3u8_url if m3u8_url.startswith("hls://") else f"hls://{m3u8_url}"
@@ -157,17 +155,6 @@ def no_game_m3u_playlist():
     ]
     return "\n".join(lines)
     
-def waiting_for_stream_playlist(stream_id: str) -> str:
-    lines = [
-        "#EXTM3U",
-        "#EXT-X-VERSION:3",
-        "#EXT-X-TARGETDURATION:10",
-        "#EXT-X-MEDIA-SEQUENCE:0",
-        "#EXTINF:10.0,",
-        f"http://192.168.50.109:8900/waiting/{stream_id}"
-    ]
-    return "\n".join(lines)
-
 
 COORDINATOR = Stream_coordinator()
 
@@ -187,10 +174,12 @@ async def restream(sport: str, channel_index: int):
         print(game.id)
                
         if not game.id in COORDINATOR.streams:
-            print(f"Adding game to coordinator ({game.id})")
-            stream = Crackstreams_st(game)
+            print(f"Creating plugin instance for ({game.id})")
+            stream = Crackstreams_gy(game)
+            stream.on_finished = lambda stream_id=game.id: COORDINATOR.streams.pop(stream_id, None)
+            print(f"Creating plugin instance for ({game.id})")
             COORDINATOR.add_stream(game.id,stream)
-        
+
         playlist = await COORDINATOR.streams[game.id].get_playlist_local()
         return Response(
             playlist,
@@ -202,6 +191,38 @@ async def restream(sport: str, channel_index: int):
         traceback.print_exception(e)
         return Response("Not Found", status=503)
 
+
+@app.get("/development")
+async def development():
+    if request.method == "HEAD":
+        return Response(status=200, mimetype="application/vnd.apple.mpegurl")
+    if not "development" in COORDINATOR.streams:
+        #COORDINATOR.add_stream("development",
+            #Development("https://crackstreams.mx/stream/nfl-network")
+            #Development("https://crackstreams.mx/stream/new-york-knicks-vs-indiana-pacers")
+        #COORDINATOR.add_stream_manager(Stream_manager("dev","https://tvsportslive.fr/69371-2/"))
+        #)
+
+        COORDINATOR.add_stream("development",
+            Crackstreams_gy(
+                game=Game(
+                    "development",
+                    "development",
+                    "NFL",
+                    "Network",
+                    "time_1",
+                    "time_2",
+                    "development"
+                )
+            )
+        )
+    local_playlist = await COORDINATOR.streams["development"].get_playlist_local()
+    return Response(
+        local_playlist,
+        mimetype="application/vnd.apple.mpegurl"
+    )
+
+
 def send_seed_video() -> Response:
     return Response(
             no_game_m3u_playlist(),
@@ -211,7 +232,44 @@ def send_seed_video() -> Response:
 
 @app.get("/playlist/<string:stream_id>/segments/<string:segment_id>.ts")
 def serve_segment(stream_id: str, segment_id: str):
-    return COORDINATOR.streams[stream_id]._stream_repackager.serve_segment(segment_id)
+    stream = COORDINATOR.streams.get(stream_id)
+    repackager = stream.get_repackager() if stream is not None else None
+    if repackager is None:
+        return Response(status=404)
+    return repackager.serve_segment(segment_id)
+
+
+def get_stream_repackager(stream_id: str):
+    stream = COORDINATOR.streams.get(stream_id)
+    if stream is None:
+        return None
+    return stream.get_repackager()
+
+
+@app.get("/source_playlist/<string:stream_id>")
+def source_playlist(stream_id: str):
+    repackager = get_stream_repackager(stream_id)
+    if repackager is None:
+        return Response(status=404)
+    playlist = repackager.build_source_playlist()
+    if playlist is None:
+        return Response("source playlist unavailable", status=502)
+    return Response(playlist, mimetype="application/vnd.apple.mpegurl")
+
+
+@app.get("/source_segment/<string:stream_id>/<string:segment_key>")
+def source_segment(stream_id: str, segment_key: str):
+    repackager = get_stream_repackager(stream_id)
+    if repackager is None:
+        return Response(status=404)
+    body = repackager.fetch_source_segment(segment_key)
+    if body is None:
+        return Response(status=502)
+    segment = extract_ts_from_png_body(body)
+    if segment is None:
+        repackager.dump_failed_segment(body)
+        return Response(status=502)
+    return Response(segment, mimetype="video/mp2t")
 
 
         
@@ -231,51 +289,25 @@ def no_stream_available():
         headers={"Content-Type": "video/mp2t"}
     )
 
-def waiting_for_stream(stream_id: str):
-    while COORDINATOR.stream_managers[stream_id].cached_streams is None:
-        for chunk in read_file_chunks("slate.ts"):
-            if COORDINATOR.stream_managers[stream_id].cached_streams is not None:
-                break
-            yield chunk
+slate_segment_count = 360  # one hour of 10s segments, cycled by index
 
-@app.get("/waiting/<string:stream_id>")
-def waiting(stream_id: str):
+def read_slate_segment(index: int):
+    segment_path = Path("slate_segments") / f"seg_{index % slate_segment_count:05d}.ts"
+    if not segment_path.is_file():
+        segment_path = Path("slate.ts")
+    yield from read_file_chunks(str(segment_path))
+
+@app.get("/unavailable/<int:index>.ts")
+def unavailable_segment(index: int):
     return Response(
-        waiting_for_stream(stream_id),
+        read_slate_segment(index),
         headers={"Content-Type": "video/mp2t"}
     )
 
 
-@app.get("/development")
-async def development():
-    if request.method == "HEAD":
-        return Response(status=200, mimetype="application/vnd.apple.mpegurl")
-    if not "development" in COORDINATOR.streams:
-        #COORDINATOR.add_stream("development",
-            #Development("https://crackstreams.mx/stream/nfl-network")
-            #Development("https://crackstreams.mx/stream/new-york-knicks-vs-indiana-pacers")
-        #COORDINATOR.add_stream_manager(Stream_manager("dev","https://tvsportslive.fr/69371-2/"))
-        #)
 
-        COORDINATOR.add_stream("development",
-            Crackstreams_st(
-                game=Game(
-                    "development",
-                    "development",
-                    "broncos",
-                    "steelers",
-                    "time_1",
-                    "time_2",
-                    "development"
-                )
-            )
-        )
-    local_playlist = await COORDINATOR.streams["development"].get_playlist_local()
-    return Response(
-        local_playlist,
-        mimetype="application/vnd.apple.mpegurl"
-    )
 
+######### Archived ##########
 @app.get("/segments/<string:stream_id>/<string:segment>.ts")
 def stream_segment(stream_id:str, segment:str):
     print(f"Incoming Range: {request.headers.get('Range')}")
