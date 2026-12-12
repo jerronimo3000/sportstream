@@ -1,3 +1,6 @@
 *.mp4
 *.ts
 **/*pycache*/
+src/autodownloader.egg-info/
+nohup.out
+.pytest_cache/

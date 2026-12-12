@@ -126,10 +126,6 @@ def clean_headers(headers: dict[str, str]) -> dict[str, str]:
     }
 
 
-def build_headers_str(headers: dict[str, str]) -> str:
-    return "".join(f"{key}: {value}\r\n" for key, value in headers.items())
-
-
 def _runtime_dirs(env: dict[str, str]) -> list[Path]:
     runtime_dirs = []
     xdg_runtime_dir = env.get("XDG_RUNTIME_DIR")
@@ -242,10 +238,6 @@ async def build_playlist_request_from_url(page: Page, url: str) -> Playlist_requ
     )
 
 
-async def get_playlist_request(page: Page, raw_request: Request) -> Playlist_request:
-    return await build_playlist_request(page, raw_request)
-
-
 class Stream_detector:
     def __init__(
         self,
@@ -253,14 +245,10 @@ class Stream_detector:
         url: str,
         *,
         timeout: float = 30,
-        content_type_hints: tuple[str, ...] = (),
-        url_hints: tuple[str, ...] = (),
     ):
         self.page = page
         self.url = url
         self.timeout = timeout
-        self.content_type_hints = tuple(hint.lower() for hint in content_type_hints)
-        self.url_hints = tuple(hint.lower() for hint in url_hints)
 
         self._responses: list[Response] = []
         self._requests: list[Request] = []
@@ -317,20 +305,6 @@ class Stream_detector:
                 return
             await self.page.wait_for_timeout(250)
 
-    def _url_score(self, url: str) -> int:
-        score = score_url(url)
-        url_lower = url.lower()
-        if any(hint in url_lower for hint in self.url_hints):
-            score = max(score, 4)
-        return score
-
-    def _content_type_score(self, content_type: str | None) -> int:
-        score = score_content_type(content_type)
-        content_type_lower = (content_type or "").lower()
-        if any(hint in content_type_lower for hint in self.content_type_hints):
-            score = max(score, 4)
-        return score
-
     async def _inspect_responses(self) -> None:
         for response in list(self._responses):
             key = id(response)
@@ -339,7 +313,7 @@ class Stream_detector:
             self._inspected_responses.add(key)
 
             content_type = response.headers.get("content-type")
-            score = self._url_score(response.url) + self._content_type_score(content_type)
+            score = score_url(response.url) + score_content_type(content_type)
 
             if score < 4 and self._should_sniff(response):
                 if await self._response_is_playlist(response):
@@ -357,7 +331,7 @@ class Stream_detector:
         path = urlparse(response.url).path.lower()
         if any(path.endswith(suffix) for suffix in SEGMENT_SUFFIXES):
             return False
-        if self._url_score(response.url) >= 4:
+        if score_url(response.url) >= 4:
             return False
 
         content_type = response.headers.get("content-type")
@@ -388,7 +362,7 @@ class Stream_detector:
                 continue
             for url in urls or []:
                 absolute_url = urljoin(frame.url or self.page.url, url)
-                score = self._url_score(absolute_url)
+                score = score_url(absolute_url)
                 if score >= MIN_NETWORK_SCORE:
                     self._offer_candidate(score=score, url=absolute_url)
 
@@ -402,13 +376,13 @@ class Stream_detector:
                 if url.startswith(("blob:", "data:")):
                     continue
                 absolute_url = urljoin(frame.url or self.page.url, url)
-                score = self._url_score(absolute_url)
+                score = score_url(absolute_url)
                 if score >= 1:
                     self._offer_candidate(score=score, url=absolute_url)
 
     def _scan_requests(self) -> None:
         for request in self._requests:
-            score = self._url_score(request.url) + self._content_type_score(
+            score = score_url(request.url) + score_content_type(
                 request.headers.get("content-type")
             )
             if score >= MIN_NETWORK_SCORE:

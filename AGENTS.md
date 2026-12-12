@@ -26,30 +26,21 @@ test/lint/CI config — don't assume tooling commands exist.
   If you start it manually while the service runs, you'll get "Address already in use"
   (or vice versa) — stop one of them. Logs append to `nohup.out`, a tracked ~30MB file —
   never commit its changes.
-- Valid unit tests (the only current suite): `./venv/bin/python -m pytest tests/test_stream_detector.py -q`
-- `pytest tests/` fails collection: `tests/test_manual_repackage.py` references a `Crackstreams` class that no longer exists. Use `--ignore=tests/test_manual_repackage.py` or `--continue-on-collection-errors`.
+- Unit tests: `./venv/bin/python -m pytest tests/ -q` (the whole suite should pass; some tests exercise live data files but need no network or display).
 - Regenerate fallback video: `./make_slate.sh` (writes `slate.ts`, served at `/unavailable.ts`).
-
-## Tests are mostly stale
-
-Most of `tests/` targets the pre-refactor API (`Stream_manager.stream()`,
-`coordinator.stream_managers`, `manager.get_playlist()` — none exist anymore) and/or
-requires live network + a GUI display. Failures there are not regressions. Only
-`test_stream_detector.py` reflects the current API.
 
 ## Import-time side effects — don't import casually
 
 - `json_parse.py` rewrites `data/team_data.json` from `data/sport_data.json` on import.
 - `schedule.py` regenerates `data/schedule.json`, `channels.m3u`, `channels_tv_head_end.m3u`, `epg.xml` on import (from `data/*_cal.ics`).
-- `stream.py` opens a headed browser and navigates on import; `src/autodownloader/tests.py` runs a live `Stream_manager` loop on import.
 - `game_data.py` reads `schedule.json` at import (module-level `SCHEDULE`).
 
-These are data-generation/scratch scripts. Never import them from server or test paths.
+These are data-generation scripts. Never import them from server or test paths.
 
 ## Architecture
 
 - Flow: route `/<sport>/<channel_index>` → `Game_data_manager.nearest_game` →
-  `Crackstreams_st` plugin → `Stream_detector` (Playwright) locates the m3u8 →
+  `Crackstreams_gy` plugin → `Stream_detector` (Playwright) locates the m3u8 →
   `Stream_repackager_ffmpeg` transmuxes to `/dev/shm/sportstream/<stream_id>/` →
   playlist segment URLs are rewritten to the server's own
   `/playlist/<stream_id>/segments/<id>.ts`.
@@ -62,17 +53,16 @@ These are data-generation/scratch scripts. Never import them from server or test
 - Requires `ffmpeg` on PATH and a writable `/dev/shm` (segment storage; ffmpeg
   self-deletes old segments via `delete_segments`).
 - **Hardcoded LAN address** `192.168.50.109:8900` in `Stream_repackager.host_address`
-  (plugins.py), main.py fallback playlists, and schedule.py m3u generation. A
-  machine/IP change must update all of them.
+  (plugins.py) and schedule.py m3u generation. A machine/IP change must update
+  both of them.
 - Data pipeline: `sport_data.json` → `team_data.json` (`Team_data_creator`,
   json_parse.py); ICS calendars → `schedule.json` (`Schedule_generator_*`,
   schedule.py). Schedule shape: `{sport: {"channels": {channel: {"games": [...]}}}}`.
 - TVHeadend integration: `data/channels_tv_head_end.m3u` pipes through
   `tvhe_pipe_command.sh`, which TVHeadend expects at `/usr/local/bin/tvhe_pipe_command.sh`;
   EPG served at `/epg.xml`.
-- `plugins.py` mixes the current async `Site_plugin` hierarchy (`Crackstreams_mx`,
-  `Crackstreams_st`) with legacy sync plugins (`Sportsurge`, `Streameast`) that launch
-  headed Chrome via `sync_playwright`.
+- `plugins.py` plugins are all async `Site_plugin` subclasses: `Crackstreams_mx`,
+  `Crackstreams_gy` (the one wired into `main.py`), and `Development`.
 
 ## Repo quirks
 
@@ -80,9 +70,9 @@ These are data-generation/scratch scripts. Never import them from server or test
   from the SSH remote (`git+ssh://git@jerro_github/...sportstream.git`). Running
   `pip install -r requirements.txt` will try to clone from there — don't do it blindly.
 - Git remote is the SSH alias `jerro_github`.
-- `.gitignore` covers only `*.mp4`, `*.ts`, `**/*pycache*/`; `venv/` is ignored by the
-  auto-generated `venv/.gitignore`. `src/autodownloader.egg-info/`, `nohup.out`,
-  debug screenshots, and `page_content.html` are tracked scratch artifacts.
+- `.gitignore` covers `*.mp4`, `*.ts`, `**/*pycache*/`, `src/autodownloader.egg-info/`,
+  `nohup.out`, `.pytest_cache/`; `venv/` is ignored by the auto-generated
+  `venv/.gitignore`.
 - Existing code does not follow the global style guide (e.g., `Game_data_manager`,
-  `Crackstreams_st` snake/Camel mixes). Match local file style when editing; don't
+  `Crackstreams_gy` snake/Camel mixes). Match local file style when editing; don't
   bulk-rename.

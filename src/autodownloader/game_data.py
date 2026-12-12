@@ -14,17 +14,6 @@ def get_team_data() -> dict:
         data = json.load(f)
     return data
 
-def get_sport_data() -> dict:
-    with open(Constants.sport_data, "r") as f:
-        data = json.load(f)
-    return data
-
-@dataclass
-class Team:
-    name: str
-    sport: str
-    league: str
-
 @dataclass
 class Game:
     sport: str
@@ -34,7 +23,6 @@ class Game:
     time_start: datetime
     time_end: datetime
     id: str
-    game_page_url: str = ""
 
 SCHEDULE = get_schedule()
 class Game_data_manager:
@@ -51,49 +39,6 @@ class Game_data_manager:
     @cached_property
     def team_data(self):
         return get_team_data()
-
-    def get_cached_game_url(self) -> str:
-        return self.active_game.game_page_url
-    
-    def write_m3u8_info(self,game_page_url: str):
-        self.schedule[self.sport]["channels"][self.channel]["games"][self.active_game_index]["game_page_url"] = game_page_url
-
-        with open(Constants.schedule_file, "w") as f:
-            json.dump(self.schedule, f, indent=4)
-
-    @cached_property
-    def active_game_index(self) -> int:
-        games = self.find_possible_games()
-        for i,game in enumerate(games):
-            if self.game_is_on_now(game):
-                return i
-       
-    @cached_property
-    def active_game(self) -> Game:
-        print(f"finding team playing {self.sport} on channel {self.channel}")
-        games = self.find_possible_games()
-        for game in games:
-            if self.game_is_on_now(game):
-                league = self.team_data[game["team_1"]]["league"]
-                active_game = Game(sport=self.sport,league=league,**game)
-        try:
-            return active_game
-        except Exception as e:
-            print("No active game")
-            return None
-
-    @cached_property
-    def currently_playing_team(self) -> str:
-        game = self.active_game
-        if game is None:
-            return None
-        return game.team_1
-
-    def game_is_on_now(self,game: dict) -> bool:
-        time_start = datetime.fromisoformat(game["time_start"])
-        time_end = datetime.fromisoformat(game["time_end"])
-
-        return time_start <= self.search_time and time_end >= self.search_time
 
     def find_possible_games(self):
         games = self.schedule[self.sport]["channels"][self.channel]["games"]
@@ -120,15 +65,3 @@ class Game_data_manager:
             time_diff_min = min(time_diff_start,time_diff_end)
             time_diff.append(time_diff_min)
         return time_diff
-
-
-
-
-def convert_to_str_with_leading_zeroes(num: int,output_digits: int) -> str:
-    num_str = str(num)
-    if len(num_str) >= output_digits:
-        formatted_num = num_str
-    else:
-        leading_zeroes = ["0"]*(output_digits - len(num_str))
-        formatted_num = "".join([*leading_zeroes,num_str])
-    return formatted_num

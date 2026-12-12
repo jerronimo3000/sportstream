@@ -1,142 +1,17 @@
-import re
-from playwright.sync_api import sync_playwright,Page,Browser,Request
-from dataclasses import dataclass
-import subprocess
-import time
-import requests
-import streamlink
-from streamlink import Streamlink
-from streamlink.stream.hls import MuxedHLSStream
 from pathlib import Path
-from flask import Flask, Response, request,send_file,stream_with_context
-from streamlink.stream.stream import Stream
+from flask import Flask, Response, request,send_file
 from .plugins import *
-from .stream_detector import detect_stream_sync
 import os
-from datetime import datetime,timedelta,timezone
-from zoneinfo import ZoneInfo
-from functools import cached_property
-import json
-from zoneinfo import ZoneInfo
-from .constants import Constants
-from enum import StrEnum
 import threading
-import queue
-import logging
-app = Flask(__name__)
-from urllib.parse import urljoin
-from typing import ClassVar
 import traceback
-from typing import ClassVar
-import shutil
 from .game_data import *
 
-#logging.basicConfig(level=logging.DEBUG)
-#logger=logging.getLogger("streamlink")
-#logger.setLevel(logging.DEBUG)
+app = Flask(__name__)
 
-
-
-def attempt_function(function: callable,arguments: dict = {},num_retries: int = 10,sleep_time: int = 0):
-        attempts = 1
-        while attempts <= num_retries:
-            try:
-                function_return = function(**arguments)
-                return function_return
-            except Exception as e:
-                print(f"Error: {e} \nAttempt {attempts} of {num_retries} failed. Retrying...")
-                attempts += 1
-                if attempts > num_retries:
-                    raise RuntimeError("Maximum number of retries reached")
-                else:
-                    time.sleep(sleep_time)
-
-
-class Stream_manager:
-    def __init__(self,game_page_url: str, stream_id: str | None = None, m3u8_link: Playlist_request = None):
-        self.game_page_url = game_page_url
-        self.stream_id = stream_id or game_page_url
-        self.initialize_m3u8_variables(m3u8_link)
-        self.initialize_stream_variables()
-        self.initialize_session()
-        self.initialize_threading()
-        self.initialize_stream_repackager()
-
-    def initialize_stream_repackager(self):
-        self.stream_repackager = Stream_repackager_ffmpeg(self.stream_id,playlist_request=self.m3u8_link)
-        
-    def initialize_m3u8_variables(self,m3u8_link: Playlist_request):
-        self.m3u8_link = m3u8_link if m3u8_link is not None else self.get_m3u8_link()
-        self.update_hls_url()
-    def initialize_stream_variables(self):
-        self.stream_fd: dict[str,StreamIO] = {}
-        self.cached_streams: dict[str,str] | None = None
-        self.streaming = False
-    def initialize_session(self):
-        session = self.session = Streamlink()
-        session.set_option("hls-live-restart",True)
-        session.set_option("hls-playlist-reload-attempts",5)
-        session.set_option("http-headers",self.m3u8_link.all_headers)
-        
-    def initialize_threading(self):
-        self.lock = threading.Lock()
-        self.warmer_thread = warmer_thread = threading.Thread(target=self.warm_stream, daemon=True)
-        warmer_thread.start()
-    def stop_threading(self):
-        if self.warmer_thread and self.warmer_thread.is_alive():
-            self.warmer_thread.join(timeout=2)
-    def get_m3u8_link(self) -> Playlist_request:
-        return detect_stream_sync(self.game_page_url)
-    def update_hls_url(self):
-        m3u8_url = self.m3u8_link.url
-        self.hls_url = m3u8_url if m3u8_url.startswith("hls://") else f"hls://{m3u8_url}"
-
-    def update_cached_streams(self):
-        streams = self.session.streams(self.hls_url)
-        with self.lock:
-            self.cached_streams = streams
-    def warm_stream(self):
-        while True:
-            with self.lock:
-                if self.streaming:
-                    break
-            try:
-                self.update_cached_streams()
-                time.sleep(5)
-            except Exception as e:
-                print(e)
-                self.get_m3u8_link()
-                self.update_hls_url()
-
-    def open_stream(self,quality: str):
-        self.stream_fd[quality] = self.cached_streams[quality].open()
-
-    def close_stream(self,quality: str):
-        if quality in self.stream_fd:
-            http_timeout = self.session.get_option("http-timeout")
-            stream_timeout = self.session.get_option("stream-timeout")
-            self.session.set_option("http-timeout", 5)
-            self.session.set_option("stream-timeout", 5)
-            self.stream_fd[quality].close()
-            self.session.set_option("http-timeout", http_timeout)
-            self.session.set_option("stream-timeout", stream_timeout)
-        else:
-            print(f"'{quality}' not in open stream set. Skipping...")
-
-    def close_all_streams(self):
-        for stream_qualtiy in self.stream_fd:           
-            self.close_stream(stream_qualtiy)
-        self.streaming = False
-        print("All streams closed")
-
-    def get_stream_chunk(self,quality: str,bytes: int = 64 * 1024):
-        return self.stream_fd[quality].read(bytes)
-    
 
 class Stream_coordinator:
     def __init__(self):
         self.streams: dict[str, Site_plugin] = {}
-        self.threads: dict[int,threading.Thread] = {}
         self.lock = threading.Lock()
     def add_stream(self,stream_id: str, stream: Site_plugin):
         with self.lock:
@@ -144,26 +19,12 @@ class Stream_coordinator:
                 self.streams[stream_id] = stream
 
 
-def no_game_m3u_playlist():
-    lines = [
-        "#EXTM3U",
-        "#EXT-X-VERSION:3",
-        "#EXT-X-TARGETDURATION:10",
-        "#EXT-X-MEDIA-SEQUENCE:0",
-        "#EXTINF:10.0,",
-        "http://192.168.50.109:8900/unavailable.ts"
-    ]
-    return "\n".join(lines)
-    
-
 COORDINATOR = Stream_coordinator()
 
 @app.get("/<string:sport>/<int:channel_index>")
 async def restream(sport: str, channel_index: int):
     if request.method == "HEAD":
         return Response(status=200, mimetype="application/vnd.apple.mpegurl")
-
-    #return send_seed_video()
 
     try:
         game_data_manager = Game_data_manager(sport,channel_index)
@@ -197,12 +58,6 @@ async def development():
     if request.method == "HEAD":
         return Response(status=200, mimetype="application/vnd.apple.mpegurl")
     if not "development" in COORDINATOR.streams:
-        #COORDINATOR.add_stream("development",
-            #Development("https://crackstreams.mx/stream/nfl-network")
-            #Development("https://crackstreams.mx/stream/new-york-knicks-vs-indiana-pacers")
-        #COORDINATOR.add_stream_manager(Stream_manager("dev","https://tvsportslive.fr/69371-2/"))
-        #)
-
         COORDINATOR.add_stream("development",
             Crackstreams_gy(
                 game=Game(
@@ -221,13 +76,6 @@ async def development():
         local_playlist,
         mimetype="application/vnd.apple.mpegurl"
     )
-
-
-def send_seed_video() -> Response:
-    return Response(
-            no_game_m3u_playlist(),
-            mimetype="application/vnd.apple.mpegurl"
-        )
 
 
 @app.get("/playlist/<string:stream_id>/segments/<string:segment_id>.ts")
@@ -272,7 +120,6 @@ def source_segment(stream_id: str, segment_key: str):
     return Response(segment, mimetype="video/mp2t")
 
 
-        
 def read_file_chunks(path):
     with open(path, "rb") as f:
         while chunk := f.read(188*100):
@@ -305,55 +152,6 @@ def unavailable_segment(index: int):
     )
 
 
-
-
-######### Archived ##########
-@app.get("/segments/<string:stream_id>/<string:segment>.ts")
-def stream_segment(stream_id:str, segment:str):
-    print(f"Incoming Range: {request.headers.get('Range')}")
-    print(f"Fetching segment {segment}")
-    original_segment_url = COORDINATOR.get_original_segment_url(stream_id,segment)
-    print(f"Original segment:\n{original_segment_url}")
-    headers = COORDINATOR.stream_managers[stream_id].m3u8_link.all_headers
-    range_header = request.headers.get("Range")   # what ffmpeg asked for
-    headers = dict(headers)                       # copy the stored headers
-    if range_header:
-        headers["Range"] = range_header          
-
-    response = requests.get(
-        original_segment_url,
-        headers = headers,
-        stream=True
-    )
-    print(f"Range sent to CDN: {headers.get('Range')}")
-    print(f"CDN status: {response.status_code}")
-    response.raise_for_status()
-    print(f"Recieved segment ({response.elapsed})")
-
- # pass it on to the CDN
-
-    content_type = response.headers.get("Content-Type", "video/mp2t")
-    if content_type.startswith("image/"):
-        content_type = "video/mp2t"
-    out_headers = {"Content-Type": content_type}
-    for name in ("Content-Range", "Accept-Ranges"):
-        if name in response.headers:
-            out_headers[name] = response.headers[name]
-
-
-    return Response(
-        stream_with_context(response.iter_content(chunk_size=64 * 1024)),
-        status=response.status_code,
-        headers=out_headers
-        )
-    
-    
-
-
-
-
-
-
 @app.route("/development.xml",methods=["GET"])
 def get_development_epg():
     EPG_FILE_PATH = Path(__file__).resolve().parent / "data/development.xml"
@@ -368,10 +166,6 @@ def get_development_channels_m3u():
     if not os.path.exists(m3u_path):
         return Response("#EXTM3U\n", mimetype="audio/x-mpegurl"), 404
     return send_file(m3u_path, mimetype="audio/x-mpegurl")
-  
-def is_recording_request(user_agent: str) -> bool:
-    return "JELLYFIN-SERVER" in user_agent.upper()
-
 
 @app.route("/epg.xml", methods=["GET"])
 def get_epg():
@@ -390,5 +184,4 @@ def get_channels_m3u(m3u_file: str):
 
 
 def start_server():
-    #pass
     app.run(host="0.0.0.0", port=8900, threaded=True)

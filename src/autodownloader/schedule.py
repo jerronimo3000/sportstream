@@ -187,9 +187,6 @@ class Schedule:
     def add_game(self,game: dict):
         open_channel = self.get_first_open_channel(game)
         self._add_game_to_channel(game,open_channel)
-    
-    def _initiate_date(self,game: dict, date: str):
-        self.schedule[date] = {"channels": {1: {"games": [game]}}}
 
     def get_first_open_channel(self,game: dict) -> int:
         existing_free_channel = False
@@ -227,9 +224,6 @@ class Schedule:
         else:
             self.schedule["channels"][channel] = {"games": [game]}
 
-    def get_epg_xml(self):
-        pass
-        
 
 class Epg_xml_generator:
     def __init__(self,schedule: dict):
@@ -416,10 +410,3 @@ m3u_creator.Write_m3u()
 m3u_creator.Write_m3u(filename="channels_tv_head_end.m3u", output_format="tv_head_end")
 epg_creator = Epg_xml_generator(schedule)
 epg_creator.generate_epg_xml()
-
-#print(schedule[list(schedule)[0]])
-#for date in schedule:
-    #print(len(schedule[date]["channels"]))
-    # if len(schedule[date]["channels"]) == 2:
-    #     print(f"Channel 1: {schedule[date]["channels"][1]}")
-    #     print(f"Channel 2: {schedule[date]["channels"][2]}")
