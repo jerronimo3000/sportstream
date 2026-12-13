@@ -6,8 +6,11 @@
 #   cp sportstream.service ~/.config/systemd/user/
 #   systemctl --user daemon-reload
 #   systemctl --user enable --now sportstream
-# Logs: the unit appends the server's stdout/stderr to the project's nohup.out
-# (unbuffered via PYTHONUNBUFFERED); unit lifecycle goes to the journal:
+# Logs: the unit appends the server's stdout/stderr to the project's nohup.out.
+# podman exec does NOT forward the unit's Environment= into the container, so
+# PYTHONUNBUFFERED must be passed with -e on the exec line or the server's
+# output stays block-buffered and appears minutes late. Unit lifecycle goes to
+# the journal:
 #   journalctl --user -u sportstream
 
 [Unit]
@@ -17,15 +20,15 @@ After=network-online.target
 
 [Service]
 Type=simple
-Environment=PYTHONUNBUFFERED=1
 Environment=HOME=/home/jmbraun
 Environment=DISPLAY=:0
 Environment=XDG_RUNTIME_DIR=/run/user/1000
 # Start the dev container if it is not running (no-op when already up).
 ExecStartPre=/usr/bin/podman start dev
 # Run as uid 1000 inside the container (keep-id mapping: 1000 == host jmbraun)
-# so file ownership matches a manual `./start.sh` run.
-ExecStart=/usr/bin/podman exec --user 1000:1000 -w /run/media/system/Games/custom_python_packages/autodownloader dev ./venv/bin/python3 run.py
+# so file ownership matches a manual `./start.sh` run. -e forwards
+# PYTHONUNBUFFERED into the container (Environment= above does not).
+ExecStart=/usr/bin/podman exec --user 1000:1000 -e PYTHONUNBUFFERED=1 -w /run/media/system/Games/custom_python_packages/autodownloader dev ./venv/bin/python3 run.py
 # The exec'd process outlives the podman-exec client, so stop it explicitly
 # (pkill excludes itself; "-" ignores failure when the server is already gone).
 ExecStop=-/usr/bin/podman exec --user 1000:1000 dev pkill -f "venv/bin/python3 run.py"

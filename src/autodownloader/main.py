@@ -3,10 +3,23 @@ from flask import Flask, Response, request,send_file
 from .plugins import *
 import os
 import threading
+import time
 import traceback
+from datetime import datetime, timedelta, timezone
 from .game_data import *
 
 app = Flask(__name__)
+
+
+def _parse_schedule_time(value) -> datetime | None:
+    """Parse a schedule time string; naive values are treated as UTC."""
+    try:
+        parsed = datetime.fromisoformat(value)
+    except (TypeError, ValueError):
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
 
 
 class Stream_coordinator:
@@ -18,8 +31,27 @@ class Stream_coordinator:
             if not stream_id in self.streams:
                 self.streams[stream_id] = stream
 
+    def get_or_create_stream(self, game: Game) -> Site_plugin:
+        """The coordinator's plugin for a game; created and registered on first use."""
+        existing = self.streams.get(game.id)
+        if existing is not None:
+            return existing
+        print(f"Creating plugin instance for ({game.id})")
+        stream = Crackstreams_gy(game)
+        stream.on_finished = lambda stream_id=game.id: self.streams.pop(stream_id, None)
+        self.add_stream(game.id, stream)
+        return stream
+
 
 COORDINATOR = Stream_coordinator()
+
+def send_stream_not_ready():
+    """Retryable 503: no video until the source stream is recognized and downloading."""
+    return Response(
+        "stream not ready",
+        status=503,
+        headers={"Retry-After": "5"},
+    )
 
 @app.get("/<string:sport>/<int:channel_index>")
 async def restream(sport: str, channel_index: int):
@@ -33,15 +65,11 @@ async def restream(sport: str, channel_index: int):
         print(f"{game.team_1} are playing {game.team_2} at {game.time_start}")
         active_team = game.team_1
         print(game.id)
-               
-        if not game.id in COORDINATOR.streams:
-            print(f"Creating plugin instance for ({game.id})")
-            stream = Crackstreams_gy(game)
-            stream.on_finished = lambda stream_id=game.id: COORDINATOR.streams.pop(stream_id, None)
-            print(f"Creating plugin instance for ({game.id})")
-            COORDINATOR.add_stream(game.id,stream)
 
-        playlist = await COORDINATOR.streams[game.id].get_playlist_local()
+        stream = COORDINATOR.get_or_create_stream(game)
+        playlist = await stream.get_playlist_local()
+        if playlist is None:
+            return send_stream_not_ready()
         return Response(
             playlist,
             mimetype="application/vnd.apple.mpegurl"
@@ -72,6 +100,8 @@ async def development():
             )
         )
     local_playlist = await COORDINATOR.streams["development"].get_playlist_local()
+    if local_playlist is None:
+        return send_stream_not_ready()
     return Response(
         local_playlist,
         mimetype="application/vnd.apple.mpegurl"
@@ -120,38 +150,6 @@ def source_segment(stream_id: str, segment_key: str):
     return Response(segment, mimetype="video/mp2t")
 
 
-def read_file_chunks(path):
-    with open(path, "rb") as f:
-        while chunk := f.read(188*100):
-            yield chunk
-
-def send_no_stream_available():
-    for chunk in read_file_chunks("slate.ts"):
-        yield chunk
-
-@app.get("/unavailable.ts")
-def no_stream_available():
-    return Response(
-        send_no_stream_available(),
-        headers={"Content-Type": "video/mp2t"}
-    )
-
-slate_segment_count = 360  # one hour of 10s segments, cycled by index
-
-def read_slate_segment(index: int):
-    segment_path = Path("slate_segments") / f"seg_{index % slate_segment_count:05d}.ts"
-    if not segment_path.is_file():
-        segment_path = Path("slate.ts")
-    yield from read_file_chunks(str(segment_path))
-
-@app.get("/unavailable/<int:index>.ts")
-def unavailable_segment(index: int):
-    return Response(
-        read_slate_segment(index),
-        headers={"Content-Type": "video/mp2t"}
-    )
-
-
 @app.route("/development.xml",methods=["GET"])
 def get_development_epg():
     EPG_FILE_PATH = Path(__file__).resolve().parent / "data/development.xml"
@@ -183,5 +181,90 @@ def get_channels_m3u(m3u_file: str):
     return send_file(m3u_path, mimetype="audio/x-mpegurl")
 
 
+class Channel_pre_warmer:
+    """Starts stream detection before any client asks for it.
+
+    The restream route cold-starts detection on the first request; streaming
+    sites list games only minutes before tipoff and some providers hand back
+    playlist URLs that need retries, so the first viewer can wait many minutes
+    behind 503s. The pre-warmer walks the schedule every cycle, finds channels
+    whose game is inside its setup window, and runs the same plugin setup the
+    route would — so by the time a client connects, detection is underway or
+    done.
+    """
+
+    def __init__(self, coordinator: Stream_coordinator, interval_seconds: float = 60.0):
+        self.coordinator = coordinator
+        self.interval_seconds = interval_seconds
+        self.search_time = datetime.now(timezone.utc)
+        self._thread: threading.Thread | None = None
+
+    def start(self):
+        if self._thread is not None and self._thread.is_alive():
+            return
+        self._thread = threading.Thread(target=self._run_loop, daemon=True)
+        self._thread.start()
+
+    def _run_loop(self):
+        while True:
+            self.search_time = datetime.now(timezone.utc)
+            try:
+                self.warm_all_channels()
+            except Exception as e:
+                print(f"pre-warm cycle failed: {e}")
+            time.sleep(self.interval_seconds)
+
+    def warm_all_channels(self):
+        schedule = get_schedule()
+        for sport, sport_data in schedule.items():
+            for channel_index in sport_data["channels"]:
+                self.warm_channel(sport, channel_index)
+        self.remove_finished_streams()
+
+    def warm_channel(self, sport: str, channel_index: str):
+        channel = get_schedule()[sport]["channels"][channel_index]
+        if not any(
+            self._game_window_is_open(game, self.search_time)
+            for game in channel.get("games", [])
+        ):
+            return
+        game = Game_data_manager(sport, channel_index, search_time=self.search_time).nearest_game
+        stream = self.coordinator.get_or_create_stream(game)
+        stream.start()
+
+    @staticmethod
+    def _game_window_is_open(game: dict, now: datetime) -> bool:
+        """Mirror Site_plugin._is_setup_window_open for a raw schedule entry."""
+        time_end = _parse_schedule_time(game.get("time_end"))
+        if time_end is not None and now >= time_end:
+            return False
+        time_start = _parse_schedule_time(game.get("time_start"))
+        if time_start is not None and now < time_start - timedelta(
+            seconds=Site_plugin.setup_pre_roll
+        ):
+            return False
+        return True
+
+    def remove_finished_streams(self):
+        """Drop plugins whose game ended and that never reached the repackager.
+
+        Plugins that made it to a repackager remove themselves through
+        on_finished when the game ends; this catches the stuck ones (failed
+        detection, closed window) so the coordinator doesn't accumulate dead
+        entries. Unparseable end times (e.g. the /development plugin) are kept.
+        """
+        now = self.search_time
+        for stream_id, stream in list(self.coordinator.streams.items()):
+            if stream.get_repackager() is not None:
+                continue
+            time_end = _parse_schedule_time(stream.game.time_end)
+            if time_end is None:
+                continue
+            if now >= time_end:
+                print(f"removing finished stream {stream_id}")
+                self.coordinator.streams.pop(stream_id, None)
+
+
 def start_server():
+    Channel_pre_warmer(COORDINATOR).start()
     app.run(host="0.0.0.0", port=8900, threaded=True)

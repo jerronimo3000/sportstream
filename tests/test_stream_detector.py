@@ -1,8 +1,11 @@
 import asyncio
 
+import pytest
+
 from autodownloader.stream_detector import (
     Playlist_request,
     Stream_detector,
+    Stream_not_found,
     build_playlist_request,
     build_playlist_request_from_url,
     clean_headers,
@@ -173,6 +176,25 @@ def test_detector_keeps_highest_scoring_candidate():
     detector._offer_candidate(score=2, url="https://cdn.example.com/other")
 
     assert detector._candidate.url == "https://cdn.example.com/master.m3u8"
+
+
+class Hanging_frame:
+    """A frame whose JS never answers, like a provider page with a busy renderer."""
+
+    url = "https://example.com/page"
+
+    async def evaluate(self, script):
+        await asyncio.sleep(3600)
+
+
+def test_detector_skips_frame_whose_evaluate_hangs(monkeypatch):
+    monkeypatch.setattr("autodownloader.stream_detector.FRAME_EVALUATE_TIMEOUT", 0.1)
+    page = FakePage()
+    page.frames = [Hanging_frame()]
+    detector = Stream_detector(page, "https://example.com/page", timeout=0.2)
+
+    with pytest.raises(Stream_not_found):
+        asyncio.run(detector.detect())
 
 
 def test_resolve_browser_env_preserves_valid_xauthority(tmp_path):

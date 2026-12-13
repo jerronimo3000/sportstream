@@ -147,6 +147,46 @@ def _first_variant_url(text: str, playlist_url: str) -> str | None:
     return None
 
 
+def _fetch_text_with_headers(
+    url: str, playlist_request: Playlist_request
+) -> str | None:
+    """Fetch a URL the way ffmpeg will, replaying the captured browser headers."""
+    headers = dict(playlist_request.all_headers)
+    cookie = playlist_request.cookies_header.strip()
+    if cookie:
+        headers["Cookie"] = cookie
+    try:
+        response = requests.get(url, headers=headers, timeout=(5.0, 15.0))
+    except requests.RequestException:
+        return None
+    if response.status_code != 200:
+        return None
+    return response.content.decode("utf-8", "replace")
+
+
+def validate_playlist_request(playlist_request: Playlist_request) -> bool:
+    """Replay a detected playlist once before accepting the provider that found it.
+
+    Streaming sites sometimes hand back playlist URLs that only work from the
+    browser that found them: replaying with the captured headers and cookies
+    returns a 403 or an HTML error page, and ffmpeg then fails for minutes on
+    quick/deep restarts. Checking here, in seconds, lets the setup loop demote
+    the provider and try the next one immediately.
+    """
+    text = _fetch_text_with_headers(playlist_request.url, playlist_request)
+    if text is None:
+        return False
+    if not text.lstrip().startswith("#EXTM3U"):
+        return False
+    if not _is_master_playlist(text):
+        return True
+    variant_url = _first_variant_url(text, playlist_request.url)
+    if variant_url is None:
+        return False
+    variant_text = _fetch_text_with_headers(variant_url, playlist_request)
+    return variant_text is not None and variant_text.lstrip().startswith("#EXTM3U")
+
+
 def _source_segment_key(url: str) -> str:
     """Stable per-segment identity: the CDN object hash carried in the path."""
     basename = url.split("?", 1)[0].rsplit("/", 1)[-1]
@@ -189,36 +229,10 @@ def rewrite_source_playlist(
 class Stream_repackager(ABC):
     segment_parent_dir: ClassVar[Path] = Path("/dev/shm/sportstream")
     host_address: ClassVar[str] = "http://192.168.50.109:8900"
-    slate_segment_duration: ClassVar[float] = 10.0
-    slate_playlist_window: ClassVar[int] = 6
-
-    @classmethod
-    def build_unavailable_playlist(cls) -> str:
-        """Rolling live playlist over the waiting-slate segments.
-
-        Each window entry points at its own slate segment file (URLs are
-        absolute segment indices; the server cycles them through the files
-        on disk). Consecutive files carry continuous timestamps, so players
-        see a healthy live stream that never stalls — even while detection
-        or reconnection runs for minutes. Repeating one identical file would
-        restart the timeline on every fetch and wedge the player.
-        """
-        current_index = int(time.time() // cls.slate_segment_duration)
-        first_index = current_index - cls.slate_playlist_window + 1
-        lines = [
-            "#EXTM3U",
-            "#EXT-X-VERSION:3",
-            f"#EXT-X-TARGETDURATION:{int(cls.slate_segment_duration)}",
-            f"#EXT-X-MEDIA-SEQUENCE:{first_index}",
-        ]
-        for index in range(first_index, current_index + 1):
-            lines.append(f"#EXTINF:{cls.slate_segment_duration},")
-            lines.append(f"{cls.host_address}/unavailable/{index}.ts")
-        return "\n".join(lines)
 
     @abstractmethod
     def playlist(self):
-        pass
+        """The rewritten live playlist, or None while no stream is serving yet."""
 
 class Stream_repackager_ffmpeg(Stream_repackager):
     segment_parent_dir: ClassVar[Path] = Path("/dev/shm/sportstream")
@@ -273,7 +287,7 @@ class Stream_repackager_ffmpeg(Stream_repackager):
     def start(self):
         self.remove_files()
         with self._lock:
-            self.ffmpeg = self._start_ffmpeg(start_number=self._get_minimum_start_number())
+            self.ffmpeg = self._start_ffmpeg(start_number=self._get_next_segment_number())
             self._last_start_time = time.monotonic()
         self._start_monitor()
 
@@ -403,7 +417,7 @@ class Stream_repackager_ffmpeg(Stream_repackager):
             if self._stopping:
                 return False
             self._terminate_ffmpeg()
-            self.ffmpeg = self._start_ffmpeg(start_number=self._get_minimum_start_number())
+            self.ffmpeg = self._start_ffmpeg(start_number=self._get_next_segment_number())
             self._last_start_time = time.monotonic()
             return self.ffmpeg is not None
 
@@ -426,26 +440,14 @@ class Stream_repackager_ffmpeg(Stream_repackager):
                 highest = max(highest, int(match.group(1)))
         return highest + 1
 
-    def _get_minimum_start_number(self) -> int:
-        """Start above every media sequence a slate playlist can show.
-
-        Live playlists must never decrease their media sequence, so the real
-        stream begins above the slate's current window to keep the
-        slate -> stream switch monotonic for players.
-        """
-        current_slate_index = int(time.time() // Stream_repackager.slate_segment_duration)
-        slate_floor = current_slate_index + Stream_repackager.slate_playlist_window + 1
-        return max(self._get_next_segment_number(), slate_floor)
-
     def _output_ts_offset(self) -> float:
         """PTS offset that keeps the player timeline advancing across restarts.
 
         ffmpeg normalizes input timestamps to ~0, so -output_ts_offset
-        effectively sets the absolute output start. Anchoring far above the
-        slate's maximum PTS (~3601) makes the slate -> stream handoff a
-        forward jump, and advancing the anchor with real time keeps later
-        restarts monotonic too. ffmpeg silently ignores negative offsets, so
-        this value must never go negative.
+        effectively sets the absolute output start. The anchor advances with
+        real time, so every restart begins above the previous run's timestamps
+        and the player never sees a backward jump. ffmpeg silently ignores
+        negative offsets, so this value must never go negative.
         """
         if self._pts_anchor_time is None:
             self._pts_anchor_time = time.monotonic()
@@ -483,10 +485,11 @@ class Stream_repackager_ffmpeg(Stream_repackager):
         return subprocess.Popen(command)
 
     @property
-    def playlist(self) -> str:
+    def playlist(self) -> str | None:
+        """None until ffmpeg has written the first playlist; then the rewritten live playlist."""
         playlist_ffmpeg = self.get_ffmpeg_playlist()
         if not playlist_ffmpeg:
-            return self.build_unavailable_playlist()
+            return None
         new_playlist_lines = []
         for line in playlist_ffmpeg:
             if self.is_segment_line(line):
@@ -781,13 +784,19 @@ class Site_plugin(ABC):
         self._demoted_providers = []
         self._unstable_reacquisitions = 0
 
+    def _demote_provider(self, provider_url: str) -> None:
+        """Push a suspect provider to the back of the rotation."""
+        if provider_url not in self._demoted_providers:
+            self._demoted_providers.append(provider_url)
+
     def _demote_last_good_provider(self):
         """The previous re-detect never led to a stable stream; its provider is suspect."""
         if self._last_good_provider is None:
             return
-        if self._last_good_provider in self._demoted_providers:
+        already_demoted = self._last_good_provider in self._demoted_providers
+        self._demote_provider(self._last_good_provider)
+        if already_demoted:
             return
-        self._demoted_providers.append(self._last_good_provider)
         print(
             f"[{self.game.id}] demoting provider {self._last_good_provider}: "
             f"re-detect did not lead to a stable stream"
@@ -812,6 +821,10 @@ class Site_plugin(ABC):
                 )
             except Exception as e:
                 print(f"[{self.game.id}] provider {url} failed: {e}")
+                continue
+            if not validate_playlist_request(playlist_request):
+                print(f"[{self.game.id}] provider {url} rejected: playlist did not replay")
+                self._demote_provider(url)
                 continue
             self._last_good_provider = url
             print(f"[{self.game.id}] stream re-detected via provider {url}")
@@ -859,6 +872,10 @@ class Site_plugin(ABC):
             except Exception as e:
                 print(f"[{self.game.id}] provider {url} failed: {e}")
                 continue
+            if not validate_playlist_request(playlist_request):
+                print(f"[{self.game.id}] provider {url} rejected: playlist did not replay")
+                self._demote_provider(url)
+                continue
             self._last_good_provider = url
             print(f"[{self.game.id}] stream detected via provider {url}")
             self._playlist_request = playlist_request
@@ -867,11 +884,16 @@ class Site_plugin(ABC):
             f"all {len(provider_urls)} providers failed for {self.game.id}"
         )
 
-    async def get_playlist_local(self) -> str:
+    async def get_playlist_local(self) -> str | None:
+        """Live playlist once the stream is serving; None until then.
+
+        No filler video: callers map None to a retryable 503 so clients wait
+        for the real stream instead of playing a placeholder.
+        """
         self.start()
         repackager = self.get_repackager()
         if repackager is None:
-            return Stream_repackager.build_unavailable_playlist()
+            return None
         return repackager.playlist
 
     async def exit_playwright_from_page(self):

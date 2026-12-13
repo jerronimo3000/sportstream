@@ -30,6 +30,10 @@ DOCUMENT_SUFFIXES = (".html", ".htm", ".php", ".asp", ".aspx", ".jsp")
 PLAYLIST_NAME_HINTS = ("playlist", "master")
 MIN_NETWORK_SCORE = 2
 MAX_BODY_SNIFF_BYTES = 2 * 1024 * 1024
+# frame.evaluate has no built-in timeout; a provider page with a busy renderer
+# can hang it indefinitely and pin the whole setup thread. Each frame's scan
+# gets this budget; a frame that misses it is skipped.
+FRAME_EVALUATE_TIMEOUT = 10.0
 
 PERFORMANCE_JS = """
 () => performance.getEntriesByType('resource').map(entry => entry.name)
@@ -357,7 +361,9 @@ class Stream_detector:
     async def _scan_performance_entries(self) -> None:
         for frame in self.page.frames:
             try:
-                urls = await frame.evaluate(PERFORMANCE_JS)
+                urls = await asyncio.wait_for(
+                    frame.evaluate(PERFORMANCE_JS), timeout=FRAME_EVALUATE_TIMEOUT
+                )
             except Exception:
                 continue
             for url in urls or []:
@@ -369,7 +375,9 @@ class Stream_detector:
     async def _scan_dom_media(self) -> None:
         for frame in self.page.frames:
             try:
-                urls = await frame.evaluate(DOM_MEDIA_JS)
+                urls = await asyncio.wait_for(
+                    frame.evaluate(DOM_MEDIA_JS), timeout=FRAME_EVALUATE_TIMEOUT
+                )
             except Exception:
                 continue
             for url in urls or []:

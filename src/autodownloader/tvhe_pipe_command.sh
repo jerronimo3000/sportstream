@@ -4,7 +4,7 @@
 #
 # Self-healing: ffmpeg runs inside a loop, so this script (and the pipe TVH
 # holds open) never exits. If ffmpeg dies — server restart, corrupt segment,
-# slate-to-stream handoff — the wrapper restarts it within ~2s and TVH sees a
+# source reconnect — the wrapper restarts it within ~2s and TVH sees a
 # brief gap instead of a dead channel that needs a manual restart. When TVH
 # stops the channel it kills this script; the trap forwards the kill to ffmpeg
 # so no orphan process is left behind.

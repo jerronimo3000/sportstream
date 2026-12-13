@@ -24,10 +24,8 @@ test/lint/CI config — don't assume tooling commands exist.
   `nohup.out` unbuffered (`PYTHONUNBUFFERED=1`).
 - Manual fallback (not supervised): `./start.sh` → `nohup ./venv/bin/python3 run.py`.
   If you start it manually while the service runs, you'll get "Address already in use"
-  (or vice versa) — stop one of them. Logs append to `nohup.out`, a tracked ~30MB file —
-  never commit its changes.
+  (or vice versa) — stop one of them. Logs append to `nohup.out` (gitignored).
 - Unit tests: `./venv/bin/python -m pytest tests/ -q` (the whole suite should pass; some tests exercise live data files but need no network or display).
-- Regenerate fallback video: `./make_slate.sh` (writes `slate.ts`, served at `/unavailable.ts`).
 
 ## Import-time side effects — don't import casually
 
@@ -44,6 +42,12 @@ These are data-generation scripts. Never import them from server or test paths.
   `Stream_repackager_ffmpeg` transmuxes to `/dev/shm/sportstream/<stream_id>/` →
   playlist segment URLs are rewritten to the server's own
   `/playlist/<stream_id>/segments/<id>.ts`.
+- No video is served until the source stream is recognized and ffmpeg has written
+  the first playlist: channel routes answer 503 + `Retry-After: 5` until then.
+  Clients retry (TVH's `tvhe_pipe_command.sh` loops ffmpeg, so a 503 is just a
+  ~2s gap). Once segments exist, a watchdog keeps ffmpeg alive across crashes,
+  CDN expiry, and provider rot; restarts continue segment numbering and PTS
+  from disk so the player timeline never jumps backward.
 - `Stream_detector` picks candidates by URL-suffix + content-type score, sniffing
   bodies for `#EXTM3U` (`MIN_NETWORK_SCORE = 2`), and returns a `Playlist_request`
   (url + cookies + headers) that must be replayed against the CDN.

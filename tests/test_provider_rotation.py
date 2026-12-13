@@ -104,6 +104,14 @@ def install_fake_detect_sync(monkeypatch, outcomes):
     return calls
 
 
+@pytest.fixture(autouse=True)
+def accept_every_playlist(monkeypatch):
+    """Provider rotation is under test here; playlist validation has its own tests."""
+    monkeypatch.setattr(
+        "autodownloader.plugins.validate_playlist_request", lambda request: True
+    )
+
+
 def test_extract_embed_urls_parses_nfl99_array():
     urls = extract_embed_urls(NFL99_EVENT_HTML)
     assert urls == NFL99_PROVIDER_URLS
@@ -392,3 +400,47 @@ def test_set_stream_repackager_passes_stability_hook(monkeypatch):
     assert captured["kwargs"]["on_stable"] == plugin.note_playback_stable
     assert captured["kwargs"]["on_finished"] == plugin._notify_finished
     assert captured["kwargs"]["reacquire_request"] == plugin._reacquire_playlist_request
+
+
+def reject_all_but(monkeypatch, alive_suffix):
+    monkeypatch.setattr(
+        "autodownloader.plugins.validate_playlist_request",
+        lambda request: request.url.endswith(alive_suffix),
+    )
+
+
+def test_initial_detection_rejects_provider_with_dead_playlist(monkeypatch):
+    plugin = make_plugin(
+        "https://a.example.com",
+        providers=["https://a.example.com", "https://b.example.com"],
+    )
+    plugin._page = object()
+    outcomes = {
+        "https://a.example.com": make_request("https://cdn.example.com/dead.m3u8"),
+        "https://b.example.com": make_request("https://cdn.example.com/alive.m3u8"),
+    }
+    attempts = install_fake_detector(monkeypatch, outcomes)
+    reject_all_but(monkeypatch, "/alive.m3u8")
+
+    request = asyncio.run(plugin.get_playlist_request())
+
+    assert request.url == "https://cdn.example.com/alive.m3u8"
+    assert attempts == ["https://a.example.com", "https://b.example.com"]
+    assert plugin._demoted_providers == ["https://a.example.com"]
+
+
+def test_reacquire_rejects_provider_with_dead_playlist(monkeypatch):
+    plugin = make_plugin("https://a.example.com")
+    plugin._provider_urls = ["https://a.example.com", "https://b.example.com"]
+    outcomes = {
+        "https://a.example.com": make_request("https://cdn.example.com/dead.m3u8"),
+        "https://b.example.com": make_request("https://cdn.example.com/alive.m3u8"),
+    }
+    calls = install_fake_detect_sync(monkeypatch, outcomes)
+    reject_all_but(monkeypatch, "/alive.m3u8")
+
+    request = plugin._reacquire_playlist_request()
+
+    assert request.url == "https://cdn.example.com/alive.m3u8"
+    assert calls == ["https://a.example.com", "https://b.example.com"]
+    assert plugin._demoted_providers == ["https://a.example.com"]

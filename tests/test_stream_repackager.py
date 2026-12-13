@@ -1,5 +1,4 @@
 import os
-import re
 import time
 from pathlib import Path
 
@@ -7,7 +6,6 @@ import pytest
 
 from autodownloader.plugins import (
     Playlist_request,
-    Stream_repackager,
     Stream_repackager_ffmpeg,
 )
 
@@ -77,26 +75,9 @@ def command_value(command: list[str], option: str) -> str:
     return command[command.index(option) + 1]
 
 
-def test_initial_start_number_exceeds_slate_window(repackager_env, playlist_request, processes, monkeypatch):
-    base = 1_700_000_000.0
-    monkeypatch.setattr("autodownloader.plugins.time.time", lambda: base)
+def test_fresh_start_begins_at_one(repackager_env, playlist_request, processes):
     repackager = Stream_repackager_ffmpeg("game1", playlist_request)
-    expected_floor = (
-        int(base // Stream_repackager.slate_segment_duration)
-        + Stream_repackager.slate_playlist_window
-        + 1
-    )
-    assert int(command_value(processes[-1].command, "-start_number")) == expected_floor
-    repackager.stop()
-
-
-def test_slate_to_stream_switch_is_monotonic(repackager_env, playlist_request, processes, monkeypatch):
-    base = 1_700_000_000.0
-    monkeypatch.setattr("autodownloader.plugins.time.time", lambda: base)
-    repackager = Stream_repackager_ffmpeg("game1", playlist_request)
-    start_number = int(command_value(processes[-1].command, "-start_number"))
-    slate_top = parse_media_sequence(Stream_repackager.build_unavailable_playlist()) + Stream_repackager.slate_playlist_window - 1
-    assert start_number > slate_top
+    assert int(command_value(processes[-1].command, "-start_number")) == 1
     repackager.stop()
 
 
@@ -110,54 +91,10 @@ def test_playlist_rewrites_segment_urls(repackager_env, playlist_request, proces
     repackager.stop()
 
 
-def test_playlist_returns_slate_when_ffmpeg_playlist_missing(repackager_env, playlist_request, processes):
+def test_playlist_returns_none_when_ffmpeg_playlist_missing(repackager_env, playlist_request, processes):
     repackager = Stream_repackager_ffmpeg("game1", playlist_request)
-    playlist = repackager.playlist
-    assert playlist.startswith("#EXTM3U")
-    assert "/unavailable/" in playlist
+    assert repackager.playlist is None
     repackager.stop()
-
-
-def test_build_unavailable_playlist_uses_host_address():
-    playlist = Stream_repackager.build_unavailable_playlist()
-    assert Stream_repackager.host_address in playlist
-    assert "/unavailable/" in playlist
-
-
-def parse_media_sequence(playlist: str) -> int:
-    for line in playlist.splitlines():
-        if line.startswith("#EXT-X-MEDIA-SEQUENCE:"):
-            return int(line.split(":", 1)[1])
-    raise AssertionError("playlist has no media sequence")
-
-
-def parse_segment_indices(playlist: str) -> list[int]:
-    pattern = re.compile(r"/unavailable/(\d+)\.ts$")
-    indices = []
-    for line in playlist.splitlines():
-        match = pattern.search(line)
-        if match:
-            indices.append(int(match.group(1)))
-    return indices
-
-
-def test_unavailable_playlist_is_rolling_live_playlist():
-    playlist = Stream_repackager.build_unavailable_playlist()
-    assert "#EXT-X-ENDLIST" not in playlist
-    indices = parse_segment_indices(playlist)
-    assert len(indices) >= 2
-    assert len(set(indices)) == len(indices), "every window entry needs its own URL"
-    assert indices == list(range(indices[0], indices[0] + len(indices))), "entries must advance by one"
-    assert indices[0] == parse_media_sequence(playlist)
-
-
-def test_unavailable_playlist_media_sequence_advances_with_wall_clock(monkeypatch):
-    base = 1_700_000_000.0
-    monkeypatch.setattr("autodownloader.plugins.time.time", lambda: base)
-    first = Stream_repackager.build_unavailable_playlist()
-    monkeypatch.setattr("autodownloader.plugins.time.time", lambda: base + 30)
-    second = Stream_repackager.build_unavailable_playlist()
-    assert parse_media_sequence(second) - parse_media_sequence(first) == 3
 
 
 def test_serve_segment_missing_returns_404(repackager_env, playlist_request, processes):
@@ -177,29 +114,23 @@ def test_serve_segment_serves_existing_file(repackager_env, playlist_request, pr
     repackager.stop()
 
 
-def test_reconnect_continues_segment_numbering(repackager_env, playlist_request, processes, monkeypatch):
-    base = 1_700_000_000.0
-    monkeypatch.setattr("autodownloader.plugins.time.time", lambda: base)
-    slate_floor = int(base // Stream_repackager.slate_segment_duration) + Stream_repackager.slate_playlist_window + 1
+def test_reconnect_continues_segment_numbering(repackager_env, playlist_request, processes):
     repackager = Stream_repackager_ffmpeg("game1", playlist_request)
-    for segment_id in range(slate_floor + 3, slate_floor + 8):
-        (repackager.output_dir / f"seg_{segment_id:08d}.ts").write_bytes(b"\x47" * 188)
+    for segment_id in range(3, 8):
+        (repackager.output_dir / f"seg_{segment_id:08d}.ts").touch()
     repackager.reconnect()
-    assert int(command_value(processes[-1].command, "-start_number")) == slate_floor + 8
+    assert int(command_value(processes[-1].command, "-start_number")) == 8
     repackager.stop()
 
 
-def test_reconnect_on_empty_directory_stays_above_slate_floor(repackager_env, playlist_request, processes, monkeypatch):
+def test_reconnect_on_empty_directory_restarts_at_one(repackager_env, playlist_request, processes):
     # The first ffmpeg attempt often dies before writing any segment (e.g. a
-    # CDN 403). Restarting on an empty directory must not reset the media
-    # sequence below what the slate playlist already showed the player.
-    base = 1_700_000_000.0
-    monkeypatch.setattr("autodownloader.plugins.time.time", lambda: base)
+    # CDN 403). With no slate showing the player anything, restarting on an
+    # empty directory may begin at media sequence 1 again.
     repackager = Stream_repackager_ffmpeg("game1", playlist_request)
     repackager.remove_files()
     repackager.reconnect()
-    slate_floor = int(base // Stream_repackager.slate_segment_duration) + Stream_repackager.slate_playlist_window + 1
-    assert int(command_value(processes[-1].command, "-start_number")) >= slate_floor
+    assert int(command_value(processes[-1].command, "-start_number")) == 1
     repackager.stop()
 
 
