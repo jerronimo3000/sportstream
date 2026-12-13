@@ -6795,13 +6795,6 @@
             "1": {
                 "games": [
                     {
-                        "team_1": "vikings",
-                        "team_2": "patriots",
-                        "time_start": "2026-12-11T01:15:00+00:00",
-                        "time_end": "2026-12-11T06:15:00+00:00",
-                        "id": "00312612110115"
-                    },
-                    {
                         "team_1": "texans",
                         "team_2": "commanders",
                         "time_start": "2026-12-13T18:00:00+00:00",
@@ -6837,11 +6830,11 @@
                         "id": "00272612192200"
                     },
                     {
-                        "team_1": "saints",
-                        "team_2": "buccaneers",
+                        "team_1": "bengals",
+                        "team_2": "panthers",
                         "time_start": "2026-12-20T18:00:00+00:00",
                         "time_end": "2026-12-20T23:00:00+00:00",
-                        "id": "00262612201800"
+                        "id": "0022612201800"
                     },
                     {
                         "team_1": "lions",
@@ -7002,11 +6995,11 @@
             "2": {
                 "games": [
                     {
-                        "team_1": "titans",
-                        "team_2": "lions",
+                        "team_1": "falcons",
+                        "team_2": "browns",
                         "time_start": "2026-12-13T18:00:00+00:00",
                         "time_end": "2026-12-13T23:00:00+00:00",
-                        "id": "00302612131800"
+                        "id": "00152612131800"
                     },
                     {
                         "team_1": "bears",
@@ -7104,11 +7097,11 @@
             "3": {
                 "games": [
                     {
-                        "team_1": "bears",
-                        "team_2": "dolphins",
+                        "team_1": "titans",
+                        "team_2": "lions",
                         "time_start": "2026-12-13T18:00:00+00:00",
                         "time_end": "2026-12-13T23:00:00+00:00",
-                        "id": "0012612131800"
+                        "id": "00302612131800"
                     },
                     {
                         "team_1": "browns",
@@ -7164,11 +7157,11 @@
             "4": {
                 "games": [
                     {
-                        "team_1": "saints",
-                        "team_2": "panthers",
+                        "team_1": "bears",
+                        "team_2": "dolphins",
                         "time_start": "2026-12-13T18:00:00+00:00",
                         "time_end": "2026-12-13T23:00:00+00:00",
-                        "id": "00262612131800"
+                        "id": "0012612131800"
                     },
                     {
                         "team_1": "ravens",
@@ -7217,11 +7210,11 @@
             "5": {
                 "games": [
                     {
-                        "team_1": "chiefs",
-                        "team_2": "bengals",
+                        "team_1": "colts",
+                        "team_2": "eagles",
                         "time_start": "2026-12-13T18:00:00+00:00",
                         "time_end": "2026-12-13T23:00:00+00:00",
-                        "id": "0092612131800"
+                        "id": "00102612131800"
                     },
                     {
                         "team_1": "falcons",
@@ -7256,18 +7249,18 @@
             "6": {
                 "games": [
                     {
-                        "team_1": "falcons",
-                        "team_2": "browns",
+                        "team_1": "saints",
+                        "team_2": "panthers",
                         "time_start": "2026-12-13T18:00:00+00:00",
                         "time_end": "2026-12-13T23:00:00+00:00",
-                        "id": "00152612131800"
+                        "id": "00262612131800"
                     },
                     {
-                        "team_1": "bengals",
-                        "team_2": "panthers",
+                        "team_1": "saints",
+                        "team_2": "buccaneers",
                         "time_start": "2026-12-20T18:00:00+00:00",
                         "time_end": "2026-12-20T23:00:00+00:00",
-                        "id": "0022612201800"
+                        "id": "00262612201800"
                     },
                     {
                         "team_1": "49ers",
@@ -7295,11 +7288,11 @@
             "7": {
                 "games": [
                     {
-                        "team_1": "colts",
-                        "team_2": "eagles",
+                        "team_1": "buccaneers",
+                        "team_2": "ravens",
                         "time_start": "2026-12-13T18:00:00+00:00",
                         "time_end": "2026-12-13T23:00:00+00:00",
-                        "id": "00102612131800"
+                        "id": "0062612131800"
                     },
                     {
                         "team_1": "jaguars",
@@ -7327,11 +7320,11 @@
             "8": {
                 "games": [
                     {
-                        "team_1": "buccaneers",
-                        "team_2": "ravens",
+                        "team_1": "broncos",
+                        "team_2": "jets",
                         "time_start": "2026-12-13T18:00:00+00:00",
                         "time_end": "2026-12-13T23:00:00+00:00",
-                        "id": "0062612131800"
+                        "id": "0042612131800"
                     },
                     {
                         "team_1": "colts",
@@ -7359,11 +7352,11 @@
             "9": {
                 "games": [
                     {
-                        "team_1": "broncos",
-                        "team_2": "jets",
+                        "team_1": "chiefs",
+                        "team_2": "bengals",
                         "time_start": "2026-12-13T18:00:00+00:00",
                         "time_end": "2026-12-13T23:00:00+00:00",
-                        "id": "0042612131800"
+                        "id": "0092612131800"
                     },
                     {
                         "team_1": "jets",

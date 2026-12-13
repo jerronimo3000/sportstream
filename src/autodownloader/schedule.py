@@ -226,8 +226,9 @@ class Schedule:
 
 
 class Epg_xml_generator:
-    def __init__(self,schedule: dict):
+    def __init__(self,schedule: dict, data_directory: Path | None = None):
         self.schedule = schedule
+        self.data_directory = data_directory if data_directory is not None else Path(__file__).resolve().parent / "data"
         self.tv: ET.Element | None = None
         
     
@@ -269,7 +270,7 @@ class Epg_xml_generator:
         raw_xml_bytes = ET.tostring(self.tv, encoding="utf-8")
         reparsed = minidom.parseString(raw_xml_bytes)
         pretty_xml = reparsed.toprettyxml(indent="    ")
-        with open(Path(__file__).resolve().parent / "data/epg.xml","w") as f:
+        with open(self.data_directory / "epg.xml","w") as f:
             f.write(pretty_xml)
 
     def write_programs(self):
@@ -299,17 +300,18 @@ def is_event(cal_component: Component) -> bool:
 
 
 class M3U_generator:
-    def __init__(self,schedule: dict, host_ip_and_port: str):
+    def __init__(self,schedule: dict, host_ip_and_port: str, data_directory: Path | None = None):
         self.schedule = schedule
         self.host_ip_and_port = host_ip_and_port
+        self.data_directory = data_directory if data_directory is not None else Path(__file__).resolve().parent / "data"
         self.output_format = None
     
     @property
     def m3u_string(self):
         m3u_string_list = ["#EXTM3U"]
         guide_channel = 1
-        for sport in schedule:
-            for channel in schedule[sport]["channels"]:
+        for sport in self.schedule:
+            for channel in self.schedule[sport]["channels"]:
                 channel_string_creator = M3u_channel_string_creator(
                     sport=sport,
                     global_channel=guide_channel,
@@ -328,7 +330,7 @@ class M3U_generator:
         if filename is None:
             filename = "channels.m3u"
     
-        with open(Path(__file__).resolve().parent / f"data/{filename}", "w") as f:
+        with open(self.data_directory / filename, "w") as f:
             f.write(self.m3u_string)
                 
 @dataclass
@@ -387,26 +389,47 @@ class Calendar_source_downloader:
     def get_calendar_file_path(self,league: str) -> Path:
         return Path(__file__).resolve().parent / "data" / f"{league}_cal.ics"
 
-calendar_downloader = Calendar_source_downloader()
-calendar_downloader.download_all_calendars()
+def stringify_channel_keys(schedule: dict) -> dict:
+    """Channel numbers as strings, the shape schedule.json has on disk and
+    the shape consumers index channels with."""
+    return json.loads(json.dumps(schedule))
 
-scheduler_NBA = Schedule_generator_from_calendar_NBA()
-schedule_NBA = scheduler_NBA.generate_schedule_from_calendar()
+def download_calendars():
+    Calendar_source_downloader().download_all_calendars()
 
-scheduler_MLB = Schedule_generator_from_calendar_MLB()
-schedule_MLB = scheduler_MLB.generate_schedule_from_calendar()
+def build_schedule() -> dict:
+    """Rebuild the schedule from the calendar files currently on disk.
 
-scheduler_NFL = Schedule_generator_from_calendar_NFL()
-schedule_NFL = scheduler_NFL.generate_schedule_from_calendar()
+    The MLB schedule is generated like the others but kept out of the live
+    schedule, as before: only NBA and NFL games are served.
+    """
+    schedule_NBA = Schedule_generator_from_calendar_NBA().generate_schedule_from_calendar()
+    schedule_MLB = Schedule_generator_from_calendar_MLB().generate_schedule_from_calendar()
+    schedule_NFL = Schedule_generator_from_calendar_NFL().generate_schedule_from_calendar()
+    return stringify_channel_keys(schedule_NBA | schedule_NFL)
 
-schedule = schedule_NBA | schedule_NFL
-#schedule=schedule_NFL
+def write_schedule_json(schedule: dict, data_directory: Path):
+    """Write schedule.json atomically, so a crash mid-write cannot corrupt
+    the file the server loads at startup."""
+    destination = data_directory / "schedule.json"
+    temporary_destination = data_directory / "schedule.json.tmp"
+    with open(temporary_destination, "w") as f:
+        json.dump(schedule, f, indent=4)
+    temporary_destination.replace(destination)
 
-with open(Path(__file__).resolve().parent / "data/schedule.json","w") as f:
-    json.dump(schedule,f,indent=4)
+def write_schedule_files(schedule: dict, data_dir: Path | None = None):
+    """Write every on-disk artifact derived from a schedule: schedule.json,
+    both channel m3u lists, and epg.xml."""
+    if data_dir is None:
+        data_dir = Path(__file__).resolve().parent / "data"
 
-m3u_creator = M3U_generator(schedule=schedule, host_ip_and_port="192.168.50.109:8900")
-m3u_creator.Write_m3u()
-m3u_creator.Write_m3u(filename="channels_tv_head_end.m3u", output_format="tv_head_end")
-epg_creator = Epg_xml_generator(schedule)
-epg_creator.generate_epg_xml()
+    write_schedule_json(schedule, data_dir)
+    m3u_creator = M3U_generator(schedule=schedule, host_ip_and_port="192.168.50.109:8900", data_directory=data_dir)
+    m3u_creator.Write_m3u()
+    m3u_creator.Write_m3u(filename="channels_tv_head_end.m3u", output_format="tv_head_end")
+    epg_creator = Epg_xml_generator(schedule, data_directory=data_dir)
+    epg_creator.generate_epg_xml()
+
+if __name__ == "__main__":
+    download_calendars()
+    write_schedule_files(build_schedule())

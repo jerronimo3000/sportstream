@@ -7,6 +7,8 @@ import time
 import traceback
 from datetime import datetime, timedelta, timezone
 from .game_data import *
+from .game_data import SCHEDULE_STORE
+from .schedule_updater import Daily_schedule_updater
 
 app = Flask(__name__)
 
@@ -267,4 +269,5 @@ class Channel_pre_warmer:
 
 def start_server():
     Channel_pre_warmer(COORDINATOR).start()
+    Daily_schedule_updater(SCHEDULE_STORE).start()
     app.run(host="0.0.0.0", port=8900, threaded=True)

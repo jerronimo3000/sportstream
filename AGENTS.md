@@ -30,10 +30,14 @@ test/lint/CI config — don't assume tooling commands exist.
 ## Import-time side effects — don't import casually
 
 - `json_parse.py` rewrites `data/team_data.json` from `data/sport_data.json` on import.
-- `schedule.py` regenerates `data/schedule.json`, `channels.m3u`, `channels_tv_head_end.m3u`, `epg.xml` on import (from `data/*_cal.ics`).
-- `game_data.py` reads `schedule.json` at import (module-level `SCHEDULE`).
+- `game_data.py` reads `schedule.json` once at import to seed `SCHEDULE_STORE`, the
+  in-memory schedule store every consumer reads.
+- `schedule.py` is import-safe; its download/build/write side effects live in functions
+  (`download_calendars`, `build_schedule`, `write_schedule_files`) and only run when it
+  is executed as a script.
 
-These are data-generation scripts. Never import them from server or test paths.
+`json_parse.py` is the only data-generation script left — never import it from server
+or test paths.
 
 ## Architecture
 
@@ -62,6 +66,13 @@ These are data-generation scripts. Never import them from server or test paths.
 - Data pipeline: `sport_data.json` → `team_data.json` (`Team_data_creator`,
   json_parse.py); ICS calendars → `schedule.json` (`Schedule_generator_*`,
   schedule.py). Schedule shape: `{sport: {"channels": {channel: {"games": [...]}}}}`.
+- Schedule freshness: `Daily_schedule_updater` (schedule_updater.py) downloads the
+  calendars, rebuilds the schedule, rewrites the on-disk artifacts
+  (`schedule.json`, `channels.m3u`, `channels_tv_head_end.m3u`, `epg.xml`), and swaps
+  the result into `SCHEDULE_STORE` (game_data.py) once at startup and every 24 h.
+  Consumers (`Game_data_manager`, `Channel_pre_warmer`) read the store in memory;
+  nothing reads `schedule.json` per request. A failed refresh keeps the last
+  known-good schedule and retries next cycle.
 - TVHeadend integration: `data/channels_tv_head_end.m3u` pipes through
   `tvhe_pipe_command.sh`, which TVHeadend expects at `/usr/local/bin/tvhe_pipe_command.sh`;
   EPG served at `/epg.xml`.

@@ -4,7 +4,7 @@ from .constants import Constants
 import json
 from functools import cached_property
 
-def get_schedule() -> dict:
+def load_schedule_from_disk() -> dict:
     with open(Constants.schedule_file, "r") as f:
         data = json.load(f)
     return data
@@ -13,6 +13,28 @@ def get_team_data() -> dict:
     with open(Constants.team_data, "r") as f:
         data = json.load(f)
     return data
+
+class Schedule_store:
+    """The live schedule, kept in memory so consumers never re-read disk.
+
+    The daily updater swaps in a freshly built schedule via replace_schedule;
+    readers take the current reference, so every reader always sees one
+    consistent schedule, never a partially updated one.
+    """
+
+    def __init__(self, schedule: dict):
+        self._schedule = schedule
+
+    def get_schedule(self) -> dict:
+        return self._schedule
+
+    def replace_schedule(self, schedule: dict):
+        self._schedule = schedule
+
+SCHEDULE_STORE = Schedule_store(load_schedule_from_disk())
+
+def get_schedule() -> dict:
+    return SCHEDULE_STORE.get_schedule()
 
 @dataclass
 class Game:
@@ -24,7 +46,6 @@ class Game:
     time_end: datetime
     id: str
 
-SCHEDULE = get_schedule()
 class Game_data_manager:
     def __init__(self,sport: str, channel: int, search_time: datetime | None = None):
         self.sport = sport
@@ -34,7 +55,7 @@ class Game_data_manager:
     
     @property
     def schedule(self):
-        return SCHEDULE
+        return get_schedule()
     
     @cached_property
     def team_data(self):
@@ -43,7 +64,7 @@ class Game_data_manager:
     def find_possible_games(self):
         games = self.schedule[self.sport]["channels"][self.channel]["games"]
         return games
-    
+
     @property
     def nearest_game(self):
         games = self.find_possible_games()
