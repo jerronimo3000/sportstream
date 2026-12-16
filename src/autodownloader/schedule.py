@@ -340,7 +340,11 @@ class M3u_channel_string_creator:
 
     def get_channel_string(self):
         tvg_id = f"{self.sport}_{self.sport_channel}"
-        tvg_name = tvg_id
+        # zero-pad the display name so single-digit channels sort correctly;
+        # tvg-id and the pipe url stay unpadded so epg.xml matching and
+        # tvheadend's mux matching keep working unchanged
+        zero_padded_channel_number = str(self.sport_channel).zfill(2)
+        tvg_name = f"{self.sport}_{zero_padded_channel_number}"
         group_title = "Sports"
         
         m3u_line_1 = rf'#EXTINF:-1 tvg-id="{tvg_id}" tvg-name="{tvg_name}" group_title="{group_title}" channel-id="{self.global_channel}", {tvg_name}'

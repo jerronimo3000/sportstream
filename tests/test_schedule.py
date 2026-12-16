@@ -2,7 +2,12 @@ import json
 import xml.etree.ElementTree as ET
 from datetime import datetime
 
-from autodownloader.schedule import Schedule, build_schedule, write_schedule_files
+from autodownloader.schedule import (
+    M3u_channel_string_creator,
+    Schedule,
+    build_schedule,
+    write_schedule_files,
+)
 
 
 def test_build_schedule_serves_nba_and_nfl_only():
@@ -29,6 +34,56 @@ def test_write_schedule_files_writes_every_artifact(tmp_path):
     assert (tmp_path / "channels_tv_head_end.m3u").read_text().startswith("#EXTM3U")
     epg_xml = (tmp_path / "epg.xml").read_text()
     assert ET.fromstring(epg_xml).tag == "tv"
+
+
+def make_channel_creator(sport: str, channel: str, output_format: str | None = None):
+    """An m3u entry creator for a schedule channel; channel is the channel
+    number as a string, the shape schedule.json has on disk."""
+    return M3u_channel_string_creator(
+        sport=sport,
+        global_channel=1,
+        sport_channel=channel,
+        host_ip_and_port="192.168.50.109:8900",
+        output_format=output_format,
+    )
+
+
+def test_single_digit_channel_display_name_is_zero_padded():
+    # tvg-name and the display name get padded so channels sort correctly,
+    # while tvg-id stays unpadded because epg.xml references it
+    extinf, stream_url = make_channel_creator("basketball", "1").get_channel_string()
+    assert 'tvg-name="basketball_01"' in extinf
+    assert extinf.endswith(", basketball_01")
+    assert 'tvg-id="basketball_1"' in extinf
+    assert stream_url == "http://192.168.50.109:8900/basketball/1"
+
+
+def test_double_digit_channel_display_name_is_unchanged():
+    extinf, _ = make_channel_creator("football", "12").get_channel_string()
+    assert 'tvg-name="football_12"' in extinf
+    assert extinf.endswith(", football_12")
+
+
+def test_tv_head_end_pipe_line_stays_unpadded():
+    # tvheadend matches iptv muxes by the exact url string, so this line must
+    # not change when channel names are padded
+    _, pipe_line = make_channel_creator("basketball", "1", output_format="tv_head_end").get_channel_string()
+    assert pipe_line == (
+        "pipe:///usr/local/bin/tvhe_pipe_command.sh "
+        "http://192.168.50.109:8900/basketball/1 basketball_1"
+    )
+
+
+def test_written_m3u_pads_display_names_and_keeps_tvg_ids(tmp_path):
+    schedule = {"basketball": {"channels": {"1": {"games": []}, "12": {"games": []}}}}
+
+    write_schedule_files(schedule, data_dir=tmp_path)
+
+    m3u = (tmp_path / "channels.m3u").read_text()
+    assert 'tvg-name="basketball_01"' in m3u
+    assert 'tvg-id="basketball_1"' in m3u
+    assert 'tvg-name="basketball_12"' in m3u
+    assert 'tvg-id="basketball_12"' in m3u
 
 
 def make_game(game_id: str, start_hour: str, end_hour: str) -> dict:

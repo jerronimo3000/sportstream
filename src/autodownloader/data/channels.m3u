@@ -1,21 +1,21 @@
 #EXTM3U
-#EXTINF:-1 tvg-id="basketball_1" tvg-name="basketball_1" group_title="Sports" channel-id="1", basketball_1
+#EXTINF:-1 tvg-id="basketball_1" tvg-name="basketball_01" group_title="Sports" channel-id="1", basketball_01
 http://192.168.50.109:8900/basketball/1
-#EXTINF:-1 tvg-id="basketball_2" tvg-name="basketball_2" group_title="Sports" channel-id="2", basketball_2
+#EXTINF:-1 tvg-id="basketball_2" tvg-name="basketball_02" group_title="Sports" channel-id="2", basketball_02
 http://192.168.50.109:8900/basketball/2
-#EXTINF:-1 tvg-id="basketball_3" tvg-name="basketball_3" group_title="Sports" channel-id="3", basketball_3
+#EXTINF:-1 tvg-id="basketball_3" tvg-name="basketball_03" group_title="Sports" channel-id="3", basketball_03
 http://192.168.50.109:8900/basketball/3
-#EXTINF:-1 tvg-id="basketball_4" tvg-name="basketball_4" group_title="Sports" channel-id="4", basketball_4
+#EXTINF:-1 tvg-id="basketball_4" tvg-name="basketball_04" group_title="Sports" channel-id="4", basketball_04
 http://192.168.50.109:8900/basketball/4
-#EXTINF:-1 tvg-id="basketball_5" tvg-name="basketball_5" group_title="Sports" channel-id="5", basketball_5
+#EXTINF:-1 tvg-id="basketball_5" tvg-name="basketball_05" group_title="Sports" channel-id="5", basketball_05
 http://192.168.50.109:8900/basketball/5
-#EXTINF:-1 tvg-id="basketball_6" tvg-name="basketball_6" group_title="Sports" channel-id="6", basketball_6
+#EXTINF:-1 tvg-id="basketball_6" tvg-name="basketball_06" group_title="Sports" channel-id="6", basketball_06
 http://192.168.50.109:8900/basketball/6
-#EXTINF:-1 tvg-id="basketball_7" tvg-name="basketball_7" group_title="Sports" channel-id="7", basketball_7
+#EXTINF:-1 tvg-id="basketball_7" tvg-name="basketball_07" group_title="Sports" channel-id="7", basketball_07
 http://192.168.50.109:8900/basketball/7
-#EXTINF:-1 tvg-id="basketball_8" tvg-name="basketball_8" group_title="Sports" channel-id="8", basketball_8
+#EXTINF:-1 tvg-id="basketball_8" tvg-name="basketball_08" group_title="Sports" channel-id="8", basketball_08
 http://192.168.50.109:8900/basketball/8
-#EXTINF:-1 tvg-id="basketball_9" tvg-name="basketball_9" group_title="Sports" channel-id="9", basketball_9
+#EXTINF:-1 tvg-id="basketball_9" tvg-name="basketball_09" group_title="Sports" channel-id="9", basketball_09
 http://192.168.50.109:8900/basketball/9
 #EXTINF:-1 tvg-id="basketball_10" tvg-name="basketball_10" group_title="Sports" channel-id="10", basketball_10
 http://192.168.50.109:8900/basketball/10
@@ -29,23 +29,23 @@ http://192.168.50.109:8900/basketball/13
 http://192.168.50.109:8900/basketball/14
 #EXTINF:-1 tvg-id="basketball_15" tvg-name="basketball_15" group_title="Sports" channel-id="15", basketball_15
 http://192.168.50.109:8900/basketball/15
-#EXTINF:-1 tvg-id="football_1" tvg-name="football_1" group_title="Sports" channel-id="16", football_1
+#EXTINF:-1 tvg-id="football_1" tvg-name="football_01" group_title="Sports" channel-id="16", football_01
 http://192.168.50.109:8900/football/1
-#EXTINF:-1 tvg-id="football_2" tvg-name="football_2" group_title="Sports" channel-id="17", football_2
+#EXTINF:-1 tvg-id="football_2" tvg-name="football_02" group_title="Sports" channel-id="17", football_02
 http://192.168.50.109:8900/football/2
-#EXTINF:-1 tvg-id="football_3" tvg-name="football_3" group_title="Sports" channel-id="18", football_3
+#EXTINF:-1 tvg-id="football_3" tvg-name="football_03" group_title="Sports" channel-id="18", football_03
 http://192.168.50.109:8900/football/3
-#EXTINF:-1 tvg-id="football_4" tvg-name="football_4" group_title="Sports" channel-id="19", football_4
+#EXTINF:-1 tvg-id="football_4" tvg-name="football_04" group_title="Sports" channel-id="19", football_04
 http://192.168.50.109:8900/football/4
-#EXTINF:-1 tvg-id="football_5" tvg-name="football_5" group_title="Sports" channel-id="20", football_5
+#EXTINF:-1 tvg-id="football_5" tvg-name="football_05" group_title="Sports" channel-id="20", football_05
 http://192.168.50.109:8900/football/5
-#EXTINF:-1 tvg-id="football_6" tvg-name="football_6" group_title="Sports" channel-id="21", football_6
+#EXTINF:-1 tvg-id="football_6" tvg-name="football_06" group_title="Sports" channel-id="21", football_06
 http://192.168.50.109:8900/football/6
-#EXTINF:-1 tvg-id="football_7" tvg-name="football_7" group_title="Sports" channel-id="22", football_7
+#EXTINF:-1 tvg-id="football_7" tvg-name="football_07" group_title="Sports" channel-id="22", football_07
 http://192.168.50.109:8900/football/7
-#EXTINF:-1 tvg-id="football_8" tvg-name="football_8" group_title="Sports" channel-id="23", football_8
+#EXTINF:-1 tvg-id="football_8" tvg-name="football_08" group_title="Sports" channel-id="23", football_08
 http://192.168.50.109:8900/football/8
-#EXTINF:-1 tvg-id="football_9" tvg-name="football_9" group_title="Sports" channel-id="24", football_9
+#EXTINF:-1 tvg-id="football_9" tvg-name="football_09" group_title="Sports" channel-id="24", football_09
 http://192.168.50.109:8900/football/9
 #EXTINF:-1 tvg-id="football_10" tvg-name="football_10" group_title="Sports" channel-id="25", football_10
 http://192.168.50.109:8900/football/10
