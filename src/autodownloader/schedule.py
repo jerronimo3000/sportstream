@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 import icalendar as ical
 from icalendar import Calendar, Component
-from abc import ABC, abstractmethod
 from functools import cached_property
 from pathlib import Path
 from typing import ClassVar
@@ -14,10 +13,18 @@ from xml.dom import minidom
 import copy
 import requests
 
-class Schedule_generator_from_calendar(ABC):
-    @abstractmethod
+class Schedule_generator_from_calendar:
     def generate_schedule_from_calendar(self):
-        pass
+        schedule = Schedule()
+        schedule.add_games(self.get_games_from_calendar())
+        return {self.sport: schedule.schedule}
+
+    def get_games_from_calendar(self):
+        return [
+            self.create_game_from_calendar_event(component)
+            for component in self.calendar.walk()
+            if is_event(component)
+        ]
 
     @cached_property
     def sport_data(self):
@@ -83,14 +90,6 @@ class Schedule_generator_from_calendar_MLB(Schedule_generator_from_calendar):
         with open(self.calendar_file,"rb") as cal:
             return Calendar.from_ical(cal.read())
 
-    def generate_schedule_from_calendar(self):
-        schedule = Schedule()
-        for component in self.calendar.walk():
-            if is_event(component):
-                game = self.create_game_from_calendar_event(component)
-                schedule.add_game(game)
-        return {self.sport: schedule.schedule}
-
     def get_teams_from_calendar_string(self,summary: str) -> list[str]:
         teams = summary.split(" @ ")
         standardized_teams = [self.get_standardized_team(team) for team in teams]
@@ -121,15 +120,6 @@ class Schedule_generator_from_calendar_NFL(Schedule_generator_from_calendar):
         time_end = time_start + timedelta(hours=5)
         return datetime.isoformat(time_end)
 
-
-    def generate_schedule_from_calendar(self):
-        schedule = Schedule()
-        for component in self.calendar.walk():
-            if is_event(component):
-                game = self.create_game_from_calendar_event(component)
-                schedule.add_game(game)
-        return {self.sport: schedule.schedule}
-
     def get_teams_from_calendar_string(self,summary: str) -> list[str]:
         teams = summary.split(" @ ")
         standardized_teams = [self.get_standardized_team(team) for team in teams]
@@ -156,14 +146,6 @@ class Schedule_generator_from_calendar_NBA(Schedule_generator_from_calendar):
         with open(self.calendar_file,"rb") as cal:
             return Calendar.from_ical(cal.read())
 
-    def generate_schedule_from_calendar(self):
-        schedule = Schedule()
-        for component in self.calendar.walk():
-            if is_event(component):
-                game = self.create_game_from_calendar_event(component)
-                schedule.add_game(game)
-        return {self.sport: schedule.schedule}
-
     def get_teams_from_calendar_string(self,summary: str) -> list[str]:
         teams = summary.split(" @ ")
         standardized_teams = [self.get_standardized_team(team) for team in teams]
@@ -184,6 +166,15 @@ class Schedule:
     def __init__(self):
         self.schedule = {"channels": {1: {"games": []}}}
 
+    def add_games(self, games: list[dict]):
+        """Place every game on the lowest channel it fits.
+
+        Games are processed in chronological order no matter what order they
+        arrive in, so the earliest game of the day always claims channel 1.
+        """
+        for game in sorted(games, key=lambda game: game["time_start"]):
+            self.add_game(game)
+
     def add_game(self,game: dict):
         open_channel = self.get_first_open_channel(game)
         self._add_game_to_channel(game,open_channel)
@@ -202,21 +193,19 @@ class Schedule:
 
     def _interferes_with_existing_game_on_channel(self,game: dict, channel: int) -> bool:
         existing_games = self.schedule["channels"][channel]["games"]
+        return any(self._windows_overlap(game, existing_game) for existing_game in existing_games)
 
-        interferes = False
-        for existing_game in existing_games:
-            game_start_time = datetime.fromisoformat(game["time_start"])
-            game_end_time = datetime.fromisoformat(game["time_end"])
-            existing_game_start_time = datetime.fromisoformat(existing_game["time_start"])
-            existing_game_end_time = datetime.fromisoformat(existing_game["time_end"])
-            if (game_start_time >= existing_game_start_time) and (game_start_time <= existing_game_end_time):
-                interferes = True
-            if (game_end_time >= existing_game_start_time) and (game_end_time <= existing_game_end_time):
-                interferes = True
-            if (existing_game_start_time >= game_start_time) and (existing_game_end_time <= game_end_time):
-                interferes = True
-        
-        return interferes
+    def _windows_overlap(self, game: dict, existing_game: dict) -> bool:
+        """True when the two game windows share at least one instant.
+
+        Windows that only touch — one ends exactly when the other begins — do
+        not overlap, so back-to-back games can share a channel.
+        """
+        game_start = datetime.fromisoformat(game["time_start"])
+        game_end = datetime.fromisoformat(game["time_end"])
+        existing_start = datetime.fromisoformat(existing_game["time_start"])
+        existing_end = datetime.fromisoformat(existing_game["time_end"])
+        return game_start < existing_end and existing_start < game_end
     
     def _add_game_to_channel(self,game: dict, channel: id):
         if channel in self.schedule["channels"]:
