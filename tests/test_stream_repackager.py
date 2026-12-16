@@ -134,6 +134,29 @@ def test_reconnect_on_empty_directory_restarts_at_one(repackager_env, playlist_r
     repackager.stop()
 
 
+def test_reconnect_caps_segment_files(repackager_env, playlist_request, processes):
+    # Watchdog restarts orphan the previous run's segments, which ffmpeg's
+    # delete_segments never reclaims; the directory cap must hold after that.
+    repackager = Stream_repackager_ffmpeg("game1", playlist_request)
+    for segment_id in range(1, 21):
+        (repackager.output_dir / f"seg_{segment_id:08d}.ts").touch()
+    repackager.reconnect()
+    remaining = sorted(path.name for path in repackager.output_dir.glob("seg_*.ts"))
+    assert remaining == [f"seg_{segment_id:08d}.ts" for segment_id in range(9, 21)]
+    assert int(command_value(processes[-1].command, "-start_number")) == 21
+    repackager.stop()
+
+
+def test_reconnect_removes_orphaned_temp_files(repackager_env, playlist_request, processes):
+    repackager = Stream_repackager_ffmpeg("game1", playlist_request)
+    (repackager.output_dir / "seg_00000001.ts").touch()
+    (repackager.output_dir / "seg_00000002.ts.tmp").touch()
+    repackager.reconnect()
+    remaining = sorted(path.name for path in repackager.output_dir.iterdir())
+    assert remaining == ["seg_00000001.ts"]
+    repackager.stop()
+
+
 def test_start_applies_positive_pts_offset(repackager_env, playlist_request, processes):
     repackager = Stream_repackager_ffmpeg("game1", playlist_request)
     offset = float(command_value(processes[-1].command, "-output_ts_offset"))

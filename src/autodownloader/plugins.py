@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import re
 import hashlib
+import zlib
 from flask import Response
 import requests
 import threading
@@ -49,6 +50,7 @@ def extract_embed_urls(html: str) -> list[str]:
     return urls
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+GZIP_SIGNATURE = b"\x1f\x8b"
 TS_SYNC_BYTE = 0x47
 TS_PACKET_SIZE = 188
 MIN_TS_SYNC_RATIO = 0.9
@@ -108,26 +110,61 @@ def find_ts_alignment(data: bytes) -> int | None:
     return None
 
 
+def _gunzip(data: bytes, offset: int) -> bytes | None:
+    """Decompress the gzip stream at data[offset:], or None if it isn't valid gzip."""
+    try:
+        decompressor = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        payload = decompressor.decompress(data[offset:])
+        return payload + decompressor.flush()
+    except zlib.error:
+        return None
+
+
+def _is_mpeg_ts(payload: bytes) -> bool:
+    """True when payload is MPEG-TS: every packet boundary carries the sync byte."""
+    return _ts_sync_ratio(payload, 0) >= MIN_TS_SYNC_RATIO
+
+
+def _find_gzip_ts(pixels: bytes) -> bytes | None:
+    """Unwrap gzip-compressed TS embedded in segment pixel data.
+
+    The CDN's current disguise stores each segment as a short binary header
+    followed by a gzip stream whose payload is MPEG-TS. This locates each
+    gzip stream in the pixels and returns its decompressed bytes, but only
+    when they verify as MPEG-TS; returns None when no gzip stream yields
+    valid TS.
+    """
+    search_from = 0
+    while True:
+        offset = pixels.find(GZIP_SIGNATURE, search_from)
+        if offset < 0:
+            return None
+        search_from = offset + 1
+        payload = _gunzip(pixels, offset)
+        if payload is not None and _is_mpeg_ts(payload):
+            return payload
+
+
 def extract_ts_from_png_body(body: bytes) -> bytes | None:
     """Clean MPEG-TS bytes from a source segment body, or None if unrecoverable.
 
-    Accepts plain TS (trimmed to whole packets) and TS buried in PNG pixel
-    data (the CDN disguise: a KWP1-prefixed TS stream rendered as image
-    pixels); rejects anything else, including error pages.
+    Accepts plain TS (trimmed to whole packets), gzip-compressed TS wrapped in
+    PNG pixels, and raw TS buried in PNG pixel data (the CDN disguises its
+    segments as images); rejects anything else, including error pages.
     """
     if body[:8] == PNG_SIGNATURE:
         pixels = decode_png_to_pixels(body)
         if pixels is None:
             return None
+    else:
+        pixels = body
+
+    payload = _find_gzip_ts(pixels)
+    if payload is None:
         offset = find_ts_alignment(pixels)
         if offset is None:
             return None
         payload = pixels[offset:]
-    else:
-        offset = find_ts_alignment(body)
-        if offset is None:
-            return None
-        payload = body[offset:]
     return payload[: len(payload) // TS_PACKET_SIZE * TS_PACKET_SIZE]
 
 
@@ -247,6 +284,7 @@ class Stream_repackager_ffmpeg(Stream_repackager):
     dump_cooldown: ClassVar[float] = 300
     dump_file_limit: ClassVar[int] = 5
     source_segment_key_limit: ClassVar[int] = 50
+    segment_file_limit: ClassVar[int] = 12
     pts_anchor: ClassVar[float] = 10000.0
 
     def __init__(
@@ -417,6 +455,7 @@ class Stream_repackager_ffmpeg(Stream_repackager):
             if self._stopping:
                 return False
             self._terminate_ffmpeg()
+            self._prune_segments()
             self.ffmpeg = self._start_ffmpeg(start_number=self._get_next_segment_number())
             self._last_start_time = time.monotonic()
             return self.ffmpeg is not None
@@ -439,6 +478,22 @@ class Stream_repackager_ffmpeg(Stream_repackager):
             if match:
                 highest = max(highest, int(match.group(1)))
         return highest + 1
+
+    def _prune_segments(self) -> None:
+        """Delete all but the newest segment_file_limit segments.
+
+        ffmpeg's delete_segments only removes segments the current instance
+        wrote itself, so a watchdog restart leaves the previous run's
+        segments orphaned on disk forever. This runs while ffmpeg is dead,
+        so leftover .tmp files are garbage too. The newest files always
+        survive, so the playlist window and -start_number continuity are
+        unaffected.
+        """
+        segments = sorted(self.output_dir.glob("seg_*.ts"), key=lambda path: path.name)
+        for path in segments[: -self.segment_file_limit]:
+            path.unlink(missing_ok=True)
+        for temp_file in self.output_dir.glob("seg_*.ts.tmp"):
+            temp_file.unlink(missing_ok=True)
 
     def _output_ts_offset(self) -> float:
         """PTS offset that keeps the player timeline advancing across restarts.
