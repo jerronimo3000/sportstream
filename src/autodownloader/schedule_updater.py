@@ -3,6 +3,7 @@ import time
 
 from . import schedule
 from .game_data import Schedule_store
+from .tvheadend import Tvheadend_epg_pusher
 
 
 class Daily_schedule_updater:
@@ -11,12 +12,21 @@ class Daily_schedule_updater:
     Each cycle downloads the calendars from the configured sources, rebuilds
     the schedule, rewrites the on-disk artifacts (schedule.json, the channel
     m3u lists, and epg.xml), and swaps the new schedule into the store so
-    running consumers pick it up without any disk reads. A failed cycle keeps
-    the last known-good schedule and retries on the next one.
+    running consumers pick it up without any disk reads. When an EPG pusher is
+    configured, the fresh epg.xml is then delivered to it as well; a failed
+    push never fails the refresh, since the EPG is also served over HTTP at
+    /epg.xml. A failed cycle keeps the last known-good schedule and retries on
+    the next one.
     """
 
-    def __init__(self, store: Schedule_store, refresh_interval_seconds: float = 24 * 60 * 60):
+    def __init__(
+        self,
+        store: Schedule_store,
+        epg_pusher: Tvheadend_epg_pusher | None = None,
+        refresh_interval_seconds: float = 24 * 60 * 60,
+    ):
         self.store = store
+        self.epg_pusher = epg_pusher
         self.refresh_interval_seconds = refresh_interval_seconds
         self._thread: threading.Thread | None = None
 
@@ -43,4 +53,15 @@ class Daily_schedule_updater:
             return False
         self.store.replace_schedule(new_schedule)
         print("schedule refresh complete")
+        self._push_epg_to_tvheadend()
         return True
+
+    def _push_epg_to_tvheadend(self):
+        """Best-effort EPG delivery; a failed push leaves the HTTP-served EPG intact."""
+        if self.epg_pusher is None:
+            return
+        try:
+            self.epg_pusher.push()
+            print("epg push to tvheadend complete")
+        except Exception as e:
+            print(f"epg push to tvheadend failed: {e}")
