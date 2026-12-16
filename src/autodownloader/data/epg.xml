@@ -2976,15 +2976,6 @@
     <programme start="20270412003000 +0000" stop="20270412043000 +0000" channel="basketball_15">
         <title lang="en">suns @ lakers</title>
     </programme>
-    <programme start="20261213180000 +0000" stop="20261213230000 +0000" channel="football_1">
-        <title lang="en">texans @ commanders</title>
-    </programme>
-    <programme start="20261214012000 +0000" stop="20261214062000 +0000" channel="football_1">
-        <title lang="en">bills @ packers</title>
-    </programme>
-    <programme start="20261215011500 +0000" stop="20261215061500 +0000" channel="football_1">
-        <title lang="en">steelers @ jaguars</title>
-    </programme>
     <programme start="20261218011500 +0000" stop="20261218061500 +0000" channel="football_1">
         <title lang="en">49ers @ chargers</title>
     </programme>
@@ -2992,7 +2983,7 @@
         <title lang="en">seahawks @ eagles</title>
     </programme>
     <programme start="20261220180000 +0000" stop="20261220230000 +0000" channel="football_1">
-        <title lang="en">bengals @ panthers</title>
+        <title lang="en">dolphins @ packers</title>
     </programme>
     <programme start="20261221012000 +0000" stop="20261221062000 +0000" channel="football_1">
         <title lang="en">lions @ vikings</title>
@@ -3009,11 +3000,11 @@
     <programme start="20261226011500 +0000" stop="20261226061500 +0000" channel="football_1">
         <title lang="en">rams @ seahawks</title>
     </programme>
-    <programme start="20261227050000 +0000" stop="20261227100000 +0000" channel="football_1">
-        <title lang="en">buccaneers @ falcons</title>
+    <programme start="20261226213000 +0000" stop="20261227023000 +0000" channel="football_1">
+        <title lang="en">bengals @ colts</title>
     </programme>
     <programme start="20261227180000 +0000" stop="20261227230000 +0000" channel="football_1">
-        <title lang="en">patriots @ jets</title>
+        <title lang="en">chargers @ dolphins</title>
     </programme>
     <programme start="20261228012000 +0000" stop="20261228062000 +0000" channel="football_1">
         <title lang="en">jaguars @ cowboys</title>
@@ -3025,10 +3016,10 @@
         <title lang="en">ravens @ bengals</title>
     </programme>
     <programme start="20270103050000 +0000" stop="20270103100000 +0000" channel="football_1">
-        <title lang="en">rams @ buccaneers</title>
+        <title lang="en">broncos @ patriots</title>
     </programme>
     <programme start="20270103180000 +0000" stop="20270103230000 +0000" channel="football_1">
-        <title lang="en">vikings @ jets</title>
+        <title lang="en">seahawks @ panthers</title>
     </programme>
     <programme start="20270104012000 +0000" stop="20270104062000 +0000" channel="football_1">
         <title lang="en">eagles @ 49ers</title>
@@ -3037,7 +3028,7 @@
         <title lang="en">texans @ packers</title>
     </programme>
     <programme start="20270110050000 +0000" stop="20270110100000 +0000" channel="football_1">
-        <title lang="en">raiders @ chiefs</title>
+        <title lang="en">lions @ packers</title>
     </programme>
     <programme start="20270116050000 +0000" stop="20270116100000 +0000" channel="football_1">
         <title lang="en">None @ None</title>
@@ -3060,32 +3051,29 @@
     <programme start="20270214233000 +0000" stop="20270215043000 +0000" channel="football_1">
         <title lang="en">None @ None</title>
     </programme>
-    <programme start="20261213180000 +0000" stop="20261213230000 +0000" channel="football_2">
-        <title lang="en">falcons @ browns</title>
-    </programme>
     <programme start="20261220012000 +0000" stop="20261220062000 +0000" channel="football_2">
         <title lang="en">bears @ bills</title>
     </programme>
     <programme start="20261220180000 +0000" stop="20261220230000 +0000" channel="football_2">
-        <title lang="en">dolphins @ packers</title>
+        <title lang="en">falcons @ commanders</title>
     </programme>
     <programme start="20261225213000 +0000" stop="20261226023000 +0000" channel="football_2">
         <title lang="en">bills @ broncos</title>
     </programme>
-    <programme start="20261227050000 +0000" stop="20261227100000 +0000" channel="football_2">
-        <title lang="en">bengals @ colts</title>
+    <programme start="20261227010000 +0000" stop="20261227060000 +0000" channel="football_2">
+        <title lang="en">commanders @ vikings</title>
     </programme>
     <programme start="20261227180000 +0000" stop="20261227230000 +0000" channel="football_2">
-        <title lang="en">chargers @ dolphins</title>
+        <title lang="en">panthers @ steelers</title>
     </programme>
     <programme start="20270103050000 +0000" stop="20270103100000 +0000" channel="football_2">
-        <title lang="en">broncos @ patriots</title>
+        <title lang="en">chiefs @ chargers</title>
     </programme>
     <programme start="20270103180000 +0000" stop="20270103230000 +0000" channel="football_2">
-        <title lang="en">colts @ browns</title>
+        <title lang="en">giants @ cowboys</title>
     </programme>
     <programme start="20270110050000 +0000" stop="20270110100000 +0000" channel="football_2">
-        <title lang="en">browns @ bengals</title>
+        <title lang="en">jets @ bills</title>
     </programme>
     <programme start="20270116050000 +0000" stop="20270116100000 +0000" channel="football_2">
         <title lang="en">None @ None</title>
@@ -3102,107 +3090,86 @@
     <programme start="20270131050000 +0000" stop="20270131100000 +0000" channel="football_2">
         <title lang="en">None @ None</title>
     </programme>
-    <programme start="20261213180000 +0000" stop="20261213230000 +0000" channel="football_3">
-        <title lang="en">titans @ lions</title>
-    </programme>
     <programme start="20261220180000 +0000" stop="20261220230000 +0000" channel="football_3">
-        <title lang="en">browns @ giants</title>
-    </programme>
-    <programme start="20261227050000 +0000" stop="20261227100000 +0000" channel="football_3">
-        <title lang="en">commanders @ vikings</title>
+        <title lang="en">saints @ buccaneers</title>
     </programme>
     <programme start="20261227180000 +0000" stop="20261227230000 +0000" channel="football_3">
-        <title lang="en">cardinals @ saints</title>
+        <title lang="en">buccaneers @ falcons</title>
     </programme>
     <programme start="20270103050000 +0000" stop="20270103100000 +0000" channel="football_3">
-        <title lang="en">commanders @ jaguars</title>
+        <title lang="en">rams @ buccaneers</title>
     </programme>
     <programme start="20270103180000 +0000" stop="20270103230000 +0000" channel="football_3">
-        <title lang="en">giants @ cowboys</title>
+        <title lang="en">bills @ dolphins</title>
     </programme>
     <programme start="20270110050000 +0000" stop="20270110100000 +0000" channel="football_3">
-        <title lang="en">lions @ packers</title>
+        <title lang="en">browns @ bengals</title>
     </programme>
     <programme start="20270117050000 +0000" stop="20270117100000 +0000" channel="football_3">
         <title lang="en">None @ None</title>
     </programme>
-    <programme start="20261213180000 +0000" stop="20261213230000 +0000" channel="football_4">
-        <title lang="en">bears @ dolphins</title>
-    </programme>
     <programme start="20261220180000 +0000" stop="20261220230000 +0000" channel="football_4">
-        <title lang="en">ravens @ steelers</title>
-    </programme>
-    <programme start="20261227050000 +0000" stop="20261227100000 +0000" channel="football_4">
-        <title lang="en">panthers @ steelers</title>
+        <title lang="en">bengals @ panthers</title>
     </programme>
     <programme start="20261227180000 +0000" stop="20261227230000 +0000" channel="football_4">
-        <title lang="en">browns @ ravens</title>
+        <title lang="en">patriots @ jets</title>
     </programme>
     <programme start="20270103050000 +0000" stop="20270103100000 +0000" channel="football_4">
-        <title lang="en">chiefs @ chargers</title>
+        <title lang="en">commanders @ jaguars</title>
     </programme>
     <programme start="20270103180000 +0000" stop="20270103230000 +0000" channel="football_4">
-        <title lang="en">bills @ dolphins</title>
+        <title lang="en">vikings @ jets</title>
     </programme>
     <programme start="20270110050000 +0000" stop="20270110100000 +0000" channel="football_4">
-        <title lang="en">jets @ bills</title>
-    </programme>
-    <programme start="20261213180000 +0000" stop="20261213230000 +0000" channel="football_5">
-        <title lang="en">colts @ eagles</title>
+        <title lang="en">eagles @ giants</title>
     </programme>
     <programme start="20261220180000 +0000" stop="20261220230000 +0000" channel="football_5">
-        <title lang="en">falcons @ commanders</title>
+        <title lang="en">browns @ giants</title>
     </programme>
-    <programme start="20261227210500 +0000" stop="20261228020500 +0000" channel="football_5">
-        <title lang="en">titans @ raiders</title>
+    <programme start="20261227180000 +0000" stop="20261227230000 +0000" channel="football_5">
+        <title lang="en">browns @ ravens</title>
     </programme>
     <programme start="20270103180000 +0000" stop="20270103230000 +0000" channel="football_5">
-        <title lang="en">saints @ falcons</title>
-    </programme>
-    <programme start="20270110050000 +0000" stop="20270110100000 +0000" channel="football_5">
-        <title lang="en">49ers @ cardinals</title>
-    </programme>
-    <programme start="20261213180000 +0000" stop="20261213230000 +0000" channel="football_6">
-        <title lang="en">saints @ panthers</title>
-    </programme>
-    <programme start="20261220180000 +0000" stop="20261220230000 +0000" channel="football_6">
-        <title lang="en">saints @ buccaneers</title>
-    </programme>
-    <programme start="20261227212500 +0000" stop="20261228022500 +0000" channel="football_6">
-        <title lang="en">49ers @ chiefs</title>
-    </programme>
-    <programme start="20270103180000 +0000" stop="20270103230000 +0000" channel="football_6">
         <title lang="en">steelers @ titans</title>
     </programme>
-    <programme start="20270110050000 +0000" stop="20270110100000 +0000" channel="football_6">
-        <title lang="en">chargers @ broncos</title>
+    <programme start="20270110050000 +0000" stop="20270110100000 +0000" channel="football_5">
+        <title lang="en">seahawks @ rams</title>
     </programme>
-    <programme start="20261213180000 +0000" stop="20261213230000 +0000" channel="football_7">
-        <title lang="en">buccaneers @ ravens</title>
-    </programme>
-    <programme start="20261220180000 +0000" stop="20261220230000 +0000" channel="football_7">
+    <programme start="20261220180000 +0000" stop="20261220230000 +0000" channel="football_6">
         <title lang="en">jaguars @ texans</title>
     </programme>
+    <programme start="20261227180000 +0000" stop="20261227230000 +0000" channel="football_6">
+        <title lang="en">cardinals @ saints</title>
+    </programme>
+    <programme start="20270103180000 +0000" stop="20270103230000 +0000" channel="football_6">
+        <title lang="en">saints @ falcons</title>
+    </programme>
+    <programme start="20270110050000 +0000" stop="20270110100000 +0000" channel="football_6">
+        <title lang="en">titans @ texans</title>
+    </programme>
+    <programme start="20261220180000 +0000" stop="20261220230000 +0000" channel="football_7">
+        <title lang="en">ravens @ steelers</title>
+    </programme>
+    <programme start="20261227210500 +0000" stop="20261228020500 +0000" channel="football_7">
+        <title lang="en">titans @ raiders</title>
+    </programme>
     <programme start="20270103180000 +0000" stop="20270103230000 +0000" channel="football_7">
-        <title lang="en">seahawks @ panthers</title>
+        <title lang="en">colts @ browns</title>
     </programme>
     <programme start="20270110050000 +0000" stop="20270110100000 +0000" channel="football_7">
-        <title lang="en">jaguars @ colts</title>
-    </programme>
-    <programme start="20261213180000 +0000" stop="20261213230000 +0000" channel="football_8">
-        <title lang="en">broncos @ jets</title>
+        <title lang="en">dolphins @ patriots</title>
     </programme>
     <programme start="20261220180000 +0000" stop="20261220230000 +0000" channel="football_8">
         <title lang="en">colts @ titans</title>
+    </programme>
+    <programme start="20261227212500 +0000" stop="20261228022500 +0000" channel="football_8">
+        <title lang="en">49ers @ chiefs</title>
     </programme>
     <programme start="20270103210500 +0000" stop="20270104020500 +0000" channel="football_8">
         <title lang="en">raiders @ cardinals</title>
     </programme>
     <programme start="20270110050000 +0000" stop="20270110100000 +0000" channel="football_8">
         <title lang="en">cowboys @ commanders</title>
-    </programme>
-    <programme start="20261213180000 +0000" stop="20261213230000 +0000" channel="football_9">
-        <title lang="en">chiefs @ bengals</title>
     </programme>
     <programme start="20261220210500 +0000" stop="20261221020500 +0000" channel="football_9">
         <title lang="en">jets @ cardinals</title>
@@ -3211,42 +3178,33 @@
         <title lang="en">lions @ bears</title>
     </programme>
     <programme start="20270110050000 +0000" stop="20270110100000 +0000" channel="football_9">
-        <title lang="en">buccaneers @ saints</title>
-    </programme>
-    <programme start="20261213210500 +0000" stop="20261214020500 +0000" channel="football_10">
-        <title lang="en">chargers @ raiders</title>
+        <title lang="en">jaguars @ colts</title>
     </programme>
     <programme start="20261220212500 +0000" stop="20261221022500 +0000" channel="football_10">
         <title lang="en">broncos @ raiders</title>
     </programme>
     <programme start="20270110050000 +0000" stop="20270110100000 +0000" channel="football_10">
-        <title lang="en">falcons @ panthers</title>
-    </programme>
-    <programme start="20261213212500 +0000" stop="20261214022500 +0000" channel="football_11">
-        <title lang="en">giants @ seahawks</title>
+        <title lang="en">chargers @ broncos</title>
     </programme>
     <programme start="20261220212500 +0000" stop="20261221022500 +0000" channel="football_11">
         <title lang="en">cowboys @ rams</title>
     </programme>
     <programme start="20270110050000 +0000" stop="20270110100000 +0000" channel="football_11">
-        <title lang="en">steelers @ ravens</title>
-    </programme>
-    <programme start="20261213212500 +0000" stop="20261214022500 +0000" channel="football_12">
-        <title lang="en">rams @ 49ers</title>
+        <title lang="en">49ers @ cardinals</title>
     </programme>
     <programme start="20270110050000 +0000" stop="20270110100000 +0000" channel="football_12">
-        <title lang="en">eagles @ giants</title>
+        <title lang="en">raiders @ chiefs</title>
     </programme>
     <programme start="20270110050000 +0000" stop="20270110100000 +0000" channel="football_13">
-        <title lang="en">seahawks @ rams</title>
-    </programme>
-    <programme start="20270110050000 +0000" stop="20270110100000 +0000" channel="football_14">
         <title lang="en">bears @ vikings</title>
     </programme>
+    <programme start="20270110050000 +0000" stop="20270110100000 +0000" channel="football_14">
+        <title lang="en">steelers @ ravens</title>
+    </programme>
     <programme start="20270110050000 +0000" stop="20270110100000 +0000" channel="football_15">
-        <title lang="en">titans @ texans</title>
+        <title lang="en">falcons @ panthers</title>
     </programme>
     <programme start="20270110050000 +0000" stop="20270110100000 +0000" channel="football_16">
-        <title lang="en">dolphins @ patriots</title>
+        <title lang="en">buccaneers @ saints</title>
     </programme>
 </tv>
