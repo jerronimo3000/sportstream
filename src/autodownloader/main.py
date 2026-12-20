@@ -56,13 +56,13 @@ def send_stream_not_ready():
         headers={"Retry-After": "5"},
     )
 
-@app.get("/<string:sport>/<int:channel_index>")
-async def restream(sport: str, channel_index: int):
+@app.get("/<string:sport>/<string:channel>")
+async def restream(sport: str, channel: str):
     if request.method == "HEAD":
         return Response(status=200, mimetype="application/vnd.apple.mpegurl")
 
     try:
-        game_data_manager = Game_data_manager(sport,channel_index)
+        game_data_manager = Game_data_manager(sport,channel)
         print("Getting active game...")
         game = game_data_manager.nearest_game
         print(f"{game.team_1} are playing {game.team_2} at {game.time_start}")

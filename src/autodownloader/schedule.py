@@ -4,6 +4,7 @@ from icalendar import Calendar, Component
 from functools import cached_property
 from pathlib import Path
 from typing import ClassVar
+import calendar
 import json
 from datetime import datetime,timezone,timedelta
 import pytz
@@ -12,6 +13,12 @@ import xml.etree.ElementTree as ET
 from xml.dom import minidom
 import copy
 import requests
+
+from autodownloader.constants import REDZONE_TEAM
+
+REDZONE_CHANNEL = "redzone"
+REDZONE_DISPLAY_NAME = "NFL Redzone"
+EASTERN_TIMEZONE = pytz.timezone("America/New_York")
 
 class Schedule_generator_from_calendar:
     def generate_schedule_from_calendar(self):
@@ -162,6 +169,55 @@ class Schedule_generator_from_calendar_NBA(Schedule_generator_from_calendar):
         time_start = datetime.fromisoformat(self.get_time_start_from_component(component=component))
         time_end = time_start + timedelta(hours=4)
         return datetime.isoformat(time_end)
+
+class Redzone_schedule_creator:
+    """Condenses each Sunday's slate of games into a single redzone entry.
+
+    Redzone is a whip-around broadcast, not a matchup: the entry spans the
+    whole day's games, from the earliest game's start to the latest game's
+    end, using the times already on the schedule. The entry carries the
+    redzone broadcast name as both teams so it flows through schedule
+    lookups and stream-card matching like any other game.
+    """
+
+    def __init__(self, id_creator: Schedule_generator_from_calendar):
+        self.id_creator = id_creator
+
+    def create_redzone_channel(self, games: list[dict]) -> dict:
+        return {
+            "games": [
+                self.create_redzone_game(sunday_games)
+                for sunday_games in self.group_games_by_sunday(games)
+            ]
+        }
+
+    def group_games_by_sunday(self, games: list[dict]) -> list[list[dict]]:
+        """Groups games by the Sunday they kick off on, US Eastern time;
+        games on any other day are ignored."""
+        games_by_sunday: dict = {}
+        for game in games:
+            start = self.get_game_start_in_eastern(game)
+            if start.weekday() != calendar.SUNDAY:
+                continue
+            games_by_sunday.setdefault(start.date(), []).append(game)
+        return [games_by_sunday[day] for day in sorted(games_by_sunday)]
+
+    def get_game_start_in_eastern(self, game: dict) -> datetime:
+        return datetime.fromisoformat(game["time_start"]).astimezone(EASTERN_TIMEZONE)
+
+    def create_redzone_game(self, sunday_games: list[dict]) -> dict:
+        time_starts = [datetime.fromisoformat(game["time_start"]) for game in sunday_games]
+        time_ends = [datetime.fromisoformat(game["time_end"]) for game in sunday_games]
+        time_start = min(time_starts)
+        time_end = max(time_ends)
+        return {
+            "team_1": REDZONE_TEAM,
+            "team_2": REDZONE_TEAM,
+            "time_start": time_start.isoformat(),
+            "time_end": time_end.isoformat(),
+            "id": self.id_creator.construct_game_id(REDZONE_TEAM, time_start.isoformat()),
+        }
+
 class Schedule:
     def __init__(self):
         self.schedule = {"channels": {1: {"games": []}}}
@@ -180,16 +236,20 @@ class Schedule:
         self._add_game_to_channel(game,open_channel)
 
     def get_first_open_channel(self,game: dict) -> int:
-        existing_free_channel = False
-        for channel in self.schedule["channels"]:
+        numbered_channels = self.get_numbered_channels()
+        for channel in numbered_channels:
             if not self._interferes_with_existing_game_on_channel(game,channel):
-                existing_free_channel = channel
-                break
-        if existing_free_channel:
-            open_channel = existing_free_channel
-        else:
-            open_channel = max(self.schedule["channels"]) + 1
-        return open_channel
+                return channel
+        return max(numbered_channels) + 1
+
+    def get_numbered_channels(self) -> list[int]:
+        """Channels games can be packed onto; named channels like the
+        redzone channel hold their own entries."""
+        return sorted(
+            int(channel)
+            for channel in self.schedule["channels"]
+            if str(channel).isdigit()
+        )
 
     def _interferes_with_existing_game_on_channel(self,game: dict, channel: int) -> bool:
         existing_games = self.schedule["channels"][channel]["games"]
@@ -237,23 +297,17 @@ class Epg_xml_generator:
         )
 
     def write_channels(self):
-        channels_per_sport = {sport: self.get_max_number_of_channels(sport) for sport in self.schedule}
-        for sport, num_channels in channels_per_sport.items():
-            self.write_all_channels_for_sport(sport,num_channels)
-    
-    def get_max_number_of_channels(self,sport: str) -> int:
-        channels_needed_per_day = [len(self.schedule[sport]["channels"]) for date in self.schedule[sport]]
-        return max(channels_needed_per_day)
-    
-    def write_all_channels_for_sport(self,sport,num_channels):
-        for i in range(1,num_channels+1):
-            self.write_single_channel(sport,i)
+        for sport in self.schedule:
+            self.write_all_channels_for_sport(sport)
 
-    def write_single_channel(self,sport,channel_num):
-        name = f"{sport}_{channel_num}"
-        channel = ET.SubElement(self.tv, "channel",id=name)
-        display_name = ET.SubElement(channel,"display-name")
-        display_name.text = f"{sport} {channel_num}"
+    def write_all_channels_for_sport(self,sport: str):
+        for channel in self.schedule[sport]["channels"]:
+            self.write_single_channel(sport,channel)
+
+    def write_single_channel(self,sport: str,channel: str):
+        channel_element = ET.SubElement(self.tv,"channel",id=f"{sport}_{channel}")
+        display_name = ET.SubElement(channel_element,"display-name")
+        display_name.text = get_epg_display_name(sport,channel)
     
     def write_to_disk(self):
         raw_xml_bytes = ET.tostring(self.tv, encoding="utf-8")
@@ -281,9 +335,24 @@ class Epg_xml_generator:
         )
 
         title = ET.SubElement(program, "title", lang="en")
-        title.text = f"{game_info["team_1"]} @ {game_info["team_2"]}"
+        title.text = get_program_title(game_info)
 
-        
+
+def get_epg_display_name(sport: str, channel: str) -> str:
+    """The channel name shown in the guide; the redzone channel is named
+    for the broadcast it carries."""
+    if str(channel) == REDZONE_CHANNEL:
+        return REDZONE_DISPLAY_NAME
+    return f"{sport} {channel}"
+
+
+def get_program_title(game_info: dict) -> str:
+    """A redzone entry lists the broadcast name, not a team playing itself."""
+    if game_info["team_1"] == game_info["team_2"]:
+        return game_info["team_1"]
+    return f"{game_info["team_1"]} @ {game_info["team_2"]}"
+
+
 def is_event(cal_component: Component) -> bool:
     return cal_component.name == "VEVENT" and " @ " in cal_component.get("SUMMARY")
 
@@ -326,7 +395,7 @@ class M3U_generator:
 class M3u_channel_string_creator:
     sport: str
     global_channel: int
-    sport_channel: int
+    sport_channel: int | str
     host_ip_and_port: str
     output_format: str | None = None
 
@@ -338,13 +407,20 @@ class M3u_channel_string_creator:
         }
         return line[self.output_format]
 
+    @property
+    def tvg_name(self) -> str:
+        # the redzone channel shows the broadcast's name; every other
+        # channel's display name is zero-padded so single-digit channels
+        # sort correctly, while tvg-id and the pipe url stay unpadded so
+        # epg.xml matching and tvheadend's mux matching keep working
+        if str(self.sport_channel) == REDZONE_CHANNEL:
+            return REDZONE_DISPLAY_NAME
+        zero_padded_channel_number = str(self.sport_channel).zfill(2)
+        return f"{self.sport}_{zero_padded_channel_number}"
+
     def get_channel_string(self):
         tvg_id = f"{self.sport}_{self.sport_channel}"
-        # zero-pad the display name so single-digit channels sort correctly;
-        # tvg-id and the pipe url stay unpadded so epg.xml matching and
-        # tvheadend's mux matching keep working unchanged
-        zero_padded_channel_number = str(self.sport_channel).zfill(2)
-        tvg_name = f"{self.sport}_{zero_padded_channel_number}"
+        tvg_name = self.tvg_name
         group_title = "Sports"
         
         m3u_line_1 = rf'#EXTINF:-1 tvg-id="{tvg_id}" tvg-name="{tvg_name}" group_title="{group_title}" channel-id="{self.global_channel}", {tvg_name}'
@@ -394,12 +470,29 @@ def build_schedule() -> dict:
     """Rebuild the schedule from the calendar files currently on disk.
 
     The MLB schedule is generated like the others but kept out of the live
-    schedule, as before: only NBA and NFL games are served.
+    schedule, as before: only NBA and NFL games are served. The football
+    schedule also carries a redzone channel: one whip-around entry per
+    Sunday of games.
     """
     schedule_NBA = Schedule_generator_from_calendar_NBA().generate_schedule_from_calendar()
     schedule_MLB = Schedule_generator_from_calendar_MLB().generate_schedule_from_calendar()
     schedule_NFL = Schedule_generator_from_calendar_NFL().generate_schedule_from_calendar()
+    schedule_NFL["football"]["channels"][REDZONE_CHANNEL] = create_redzone_channel(
+        schedule_NFL["football"]
+    )
     return stringify_channel_keys(schedule_NBA | schedule_NFL)
+
+
+def create_redzone_channel(football_schedule: dict) -> dict:
+    """The redzone channel: the whole football slate condensed into one
+    entry per Sunday."""
+    games = [
+        game
+        for channel in football_schedule["channels"].values()
+        for game in channel["games"]
+    ]
+    creator = Redzone_schedule_creator(Schedule_generator_from_calendar_NFL())
+    return creator.create_redzone_channel(games)
 
 def write_schedule_json(schedule: dict, data_directory: Path):
     """Write schedule.json atomically, so a crash mid-write cannot corrupt

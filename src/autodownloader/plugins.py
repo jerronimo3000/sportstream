@@ -26,6 +26,9 @@ from .stream_detector import (
     launch_browser_page,
 )
 
+def build_case_insensitive_matcher(text: str) -> re.Pattern:
+    return re.compile(re.escape(text), re.IGNORECASE)
+
 def read_file_chunks(path):
     with open(path, "rb") as f:
         while chunk := f.read(188*100):
@@ -994,7 +997,12 @@ class Crackstreams_mx(Site_plugin):
         self._stream_page_url = game_page_url
 
     def get_game_card_elem(self,page):
-        elem = page.locator("a.card").filter(has_text=self.game.team_1).filter(has_text=self.game.team_2).first
+        elem = (
+            page.locator("a.card")
+            .filter(has_text=build_case_insensitive_matcher(self.game.team_1))
+            .filter(has_text=build_case_insensitive_matcher(self.game.team_2))
+            .first
+        )
         return elem
 
 class Crackstreams_gy(Site_plugin):
@@ -1039,8 +1047,8 @@ class Crackstreams_gy(Site_plugin):
     def get_game_card_elem(self,page):
         elem = (
             page.locator("a.card, a[href*='/event/'], a[href*='/stream/']")
-            .filter(has_text=self.game.team_1)
-            .filter(has_text=self.game.team_2)
+            .filter(has_text=build_case_insensitive_matcher(self.game.team_1))
+            .filter(has_text=build_case_insensitive_matcher(self.game.team_2))
             .first
         )
         return elem

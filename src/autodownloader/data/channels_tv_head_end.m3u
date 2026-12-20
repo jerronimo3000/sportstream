@@ -61,3 +61,5 @@ pipe:///usr/local/bin/tvhe_pipe_command.sh http://192.168.50.109:8900/football/1
 pipe:///usr/local/bin/tvhe_pipe_command.sh http://192.168.50.109:8900/football/15 football_15
 #EXTINF:-1 tvg-id="football_16" tvg-name="football_16" group_title="Sports" channel-id="31", football_16
 pipe:///usr/local/bin/tvhe_pipe_command.sh http://192.168.50.109:8900/football/16 football_16
+#EXTINF:-1 tvg-id="football_redzone" tvg-name="NFL Redzone" group_title="Sports" channel-id="32", NFL Redzone
+pipe:///usr/local/bin/tvhe_pipe_command.sh http://192.168.50.109:8900/football/redzone football_redzone

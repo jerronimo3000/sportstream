@@ -1,5 +1,5 @@
 {
-    "whitecaps": {
+    "Kazakhstan": {
         "sport": "development",
         "league": "development"
     },
@@ -104,6 +104,10 @@
         "league": "NFL"
     },
     "ravens": {
+        "sport": "football",
+        "league": "NFL"
+    },
+    "Redzone": {
         "sport": "football",
         "league": "NFL"
     },

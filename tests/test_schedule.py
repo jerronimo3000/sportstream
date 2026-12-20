@@ -2,9 +2,14 @@ import json
 import xml.etree.ElementTree as ET
 from datetime import datetime
 
+from autodownloader.constants import REDZONE_TEAM
 from autodownloader.schedule import (
     M3u_channel_string_creator,
+    REDZONE_CHANNEL,
+    REDZONE_DISPLAY_NAME,
+    Redzone_schedule_creator,
     Schedule,
+    Schedule_generator_from_calendar_NFL,
     build_schedule,
     write_schedule_files,
 )
@@ -152,7 +157,9 @@ def test_every_game_sits_on_the_lowest_free_channel():
     schedule = build_schedule()
     for sport in schedule.values():
         channels = sport["channels"]
-        channel_numbers = sorted(channels, key=int)
+        channel_numbers = sorted(
+            (channel for channel in channels if channel.isdigit()), key=int
+        )
         for channel in channel_numbers:
             for game in channels[channel]["games"]:
                 for lower_channel in channel_numbers:
@@ -163,3 +170,104 @@ def test_every_game_sits_on_the_lowest_free_channel():
                         f"{sport}: {game['id']} on channel {channel} "
                         f"but channel {lower_channel} was free"
                     )
+
+
+def make_game_at(game_id: str, time_start: str, time_end: str) -> dict:
+    return {
+        "id": game_id,
+        "team_1": f"{game_id}_home",
+        "team_2": f"{game_id}_away",
+        "time_start": time_start,
+        "time_end": time_end,
+    }
+
+
+def redzone_creator() -> Redzone_schedule_creator:
+    return Redzone_schedule_creator(Schedule_generator_from_calendar_NFL())
+
+
+def test_redzone_entries_span_each_sunday_of_games():
+    # 2026-12-20 is a Sunday; the second game kicks off at 4:25 PM ET and
+    # ends after midnight UTC. The Thursday game gets no redzone entry.
+    games = [
+        make_game_at("g1", "2026-12-20T18:00:00+00:00", "2026-12-20T23:00:00+00:00"),
+        make_game_at("g2", "2026-12-20T21:25:00+00:00", "2026-12-21T02:25:00+00:00"),
+        make_game_at("g3", "2026-12-24T01:15:00+00:00", "2026-12-24T06:15:00+00:00"),
+    ]
+    channel = redzone_creator().create_redzone_channel(games)
+    assert len(channel["games"]) == 1
+    entry = channel["games"][0]
+    assert entry["team_1"] == REDZONE_TEAM
+    assert entry["team_2"] == REDZONE_TEAM
+    assert entry["time_start"] == "2026-12-20T18:00:00+00:00"
+    assert entry["time_end"] == "2026-12-21T02:25:00+00:00"
+
+
+def test_redzone_entries_are_created_for_every_sunday():
+    games = [
+        make_game_at("g1", "2026-12-20T18:00:00+00:00", "2026-12-20T23:00:00+00:00"),
+        make_game_at("g2", "2026-12-27T18:00:00+00:00", "2026-12-27T23:00:00+00:00"),
+    ]
+    channel = redzone_creator().create_redzone_channel(games)
+    assert [entry["time_start"] for entry in channel["games"]] == [
+        "2026-12-20T18:00:00+00:00",
+        "2026-12-27T18:00:00+00:00",
+    ]
+
+
+def test_redzone_channel_is_reserved_for_redzone_entries():
+    # All numbered channels are taken and the redzone channel is occupied
+    # too; the next game must open numbered channel 3 without tripping over
+    # the mixed string/int channel keys.
+    schedule = Schedule()
+    schedule.add_games([
+        make_game("g1", "12", "15"),
+        make_game("g2", "12", "15"),
+    ])
+    schedule.schedule["channels"][REDZONE_CHANNEL] = {"games": [make_game("rz", "12", "15")]}
+    schedule.add_games([make_game("g3", "12", "15")])
+    assert games_by_channel(schedule) == {
+        1: ["g1"],
+        2: ["g2"],
+        REDZONE_CHANNEL: ["rz"],
+        3: ["g3"],
+    }
+
+
+def test_built_schedule_has_a_redzone_channel():
+    schedule = build_schedule()
+    redzone_channel = schedule["football"]["channels"][REDZONE_CHANNEL]
+    assert redzone_channel["games"], "the calendar has Sunday games; expected redzone entries"
+    for entry in redzone_channel["games"]:
+        assert entry["team_1"] == REDZONE_TEAM
+        assert entry["team_2"] == REDZONE_TEAM
+
+
+def test_redzone_channel_m3u_names_the_broadcast():
+    extinf, stream_url = make_channel_creator("football", REDZONE_CHANNEL).get_channel_string()
+    assert 'tvg-id="football_redzone"' in extinf
+    assert 'tvg-name="NFL Redzone"' in extinf
+    assert extinf.endswith(", NFL Redzone")
+    assert stream_url == "http://192.168.50.109:8900/football/redzone"
+
+
+def test_redzone_epg_channel_and_program_titles(tmp_path):
+    redzone_entry = {
+        "id": "rz",
+        "team_1": REDZONE_TEAM,
+        "team_2": REDZONE_TEAM,
+        "time_start": "2026-12-20T18:00:00+00:00",
+        "time_end": "2026-12-20T23:00:00+00:00",
+    }
+    schedule = {"football": {"channels": {REDZONE_CHANNEL: {"games": [redzone_entry]}}}}
+
+    write_schedule_files(schedule, data_dir=tmp_path)
+
+    epg = ET.fromstring((tmp_path / "epg.xml").read_text())
+    channel = epg.find(f"channel[@id='football_{REDZONE_CHANNEL}']")
+    assert channel is not None
+    assert channel.findtext("display-name") == REDZONE_DISPLAY_NAME
+    program = epg.find("programme")
+    assert program is not None
+    assert program.get("channel") == f"football_{REDZONE_CHANNEL}"
+    assert program.findtext("title") == REDZONE_TEAM
