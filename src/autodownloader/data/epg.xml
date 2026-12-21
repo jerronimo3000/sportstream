@@ -129,14 +129,14 @@
     <programme start="20261212220000 +0000" stop="20261213020000 +0000" channel="basketball_1">
         <title lang="en">bucks @ grizzlies</title>
     </programme>
-    <programme start="20261213020000 +0000" stop="20261213060000 +0000" channel="basketball_1">
-        <title lang="en">timberwolves @ suns</title>
+    <programme start="20261213023000 +0000" stop="20261213063000 +0000" channel="basketball_1">
+        <title lang="en">nuggets @ jazz</title>
     </programme>
     <programme start="20261213200000 +0000" stop="20261214000000 +0000" channel="basketball_1">
         <title lang="en">celtics @ nets</title>
     </programme>
-    <programme start="20261214000000 +0000" stop="20261214040000 +0000" channel="basketball_1">
-        <title lang="en">clippers @ spurs</title>
+    <programme start="20261214020000 +0000" stop="20261214060000 +0000" channel="basketball_1">
+        <title lang="en">pelicans @ kings</title>
     </programme>
     <programme start="20261215000000 +0000" stop="20261215040000 +0000" channel="basketball_1">
         <title lang="en">raptors @ nets</title>
@@ -159,8 +159,8 @@
     <programme start="20261220200000 +0000" stop="20261221000000 +0000" channel="basketball_1">
         <title lang="en">wizards @ nets</title>
     </programme>
-    <programme start="20261221000000 +0000" stop="20261221040000 +0000" channel="basketball_1">
-        <title lang="en">thunder @ hawks</title>
+    <programme start="20261221010000 +0000" stop="20261221050000 +0000" channel="basketball_1">
+        <title lang="en">pistons @ celtics</title>
     </programme>
     <programme start="20261222000000 +0000" stop="20261222040000 +0000" channel="basketball_1">
         <title lang="en">76ers @ nets</title>
@@ -183,8 +183,8 @@
     <programme start="20261226180000 +0000" stop="20261226220000 +0000" channel="basketball_1">
         <title lang="en">blazers @ wizards</title>
     </programme>
-    <programme start="20261226220000 +0000" stop="20261227020000 +0000" channel="basketball_1">
-        <title lang="en">pacers @ jazz</title>
+    <programme start="20261226230000 +0000" stop="20261227030000 +0000" channel="basketball_1">
+        <title lang="en">pelicans @ nets</title>
     </programme>
     <programme start="20261227033000 +0000" stop="20261227073000 +0000" channel="basketball_1">
         <title lang="en">grizzlies @ clippers</title>
@@ -219,11 +219,8 @@
     <programme start="20270102180000 +0000" stop="20270102220000 +0000" channel="basketball_1">
         <title lang="en">cavaliers @ nets</title>
     </programme>
-    <programme start="20270102220000 +0000" stop="20270103020000 +0000" channel="basketball_1">
-        <title lang="en">knicks @ nuggets</title>
-    </programme>
-    <programme start="20270103020000 +0000" stop="20270103060000 +0000" channel="basketball_1">
-        <title lang="en">kings @ suns</title>
+    <programme start="20270103000000 +0000" stop="20270103040000 +0000" channel="basketball_1">
+        <title lang="en">timberwolves @ pacers</title>
     </programme>
     <programme start="20270103220000 +0000" stop="20270104020000 +0000" channel="basketball_1">
         <title lang="en">pistons @ nuggets</title>
@@ -252,8 +249,8 @@
     <programme start="20270110200000 +0000" stop="20270111000000 +0000" channel="basketball_1">
         <title lang="en">spurs @ hawks</title>
     </programme>
-    <programme start="20270111000000 +0000" stop="20270111040000 +0000" channel="basketball_1">
-        <title lang="en">bulls @ suns</title>
+    <programme start="20270111020000 +0000" stop="20270111060000 +0000" channel="basketball_1">
+        <title lang="en">nets @ kings</title>
     </programme>
     <programme start="20270112000000 +0000" stop="20270112040000 +0000" channel="basketball_1">
         <title lang="en">nuggets @ knicks</title>
@@ -312,9 +309,6 @@
     <programme start="20270123220000 +0000" stop="20270124020000 +0000" channel="basketball_1">
         <title lang="en">76ers @ bulls</title>
     </programme>
-    <programme start="20270124020000 +0000" stop="20270124060000 +0000" channel="basketball_1">
-        <title lang="en">bucks @ nuggets</title>
-    </programme>
     <programme start="20270124203000 +0000" stop="20270125003000 +0000" channel="basketball_1">
         <title lang="en">blazers @ spurs</title>
     </programme>
@@ -326,9 +320,6 @@
     </programme>
     <programme start="20270127000000 +0000" stop="20270127040000 +0000" channel="basketball_1">
         <title lang="en">bulls @ pacers</title>
-    </programme>
-    <programme start="20270127040000 +0000" stop="20270127080000 +0000" channel="basketball_1">
-        <title lang="en">thunder @ lakers</title>
     </programme>
     <programme start="20270128000000 +0000" stop="20270128040000 +0000" channel="basketball_1">
         <title lang="en">pistons @ cavaliers</title>
@@ -345,23 +336,17 @@
     <programme start="20270130223000 +0000" stop="20270131023000 +0000" channel="basketball_1">
         <title lang="en">spurs @ warriors</title>
     </programme>
-    <programme start="20270131023000 +0000" stop="20270131063000 +0000" channel="basketball_1">
-        <title lang="en">grizzlies @ jazz</title>
-    </programme>
     <programme start="20270131200000 +0000" stop="20270201000000 +0000" channel="basketball_1">
         <title lang="en">kings @ pistons</title>
     </programme>
-    <programme start="20270201000000 +0000" stop="20270201040000 +0000" channel="basketball_1">
-        <title lang="en">lakers @ nets</title>
+    <programme start="20270201010000 +0000" stop="20270201050000 +0000" channel="basketball_1">
+        <title lang="en">blazers @ nuggets</title>
     </programme>
     <programme start="20270202000000 +0000" stop="20270202040000 +0000" channel="basketball_1">
         <title lang="en">wizards @ hawks</title>
     </programme>
     <programme start="20270203000000 +0000" stop="20270203040000 +0000" channel="basketball_1">
         <title lang="en">bulls @ pistons</title>
-    </programme>
-    <programme start="20270203040000 +0000" stop="20270203080000 +0000" channel="basketball_1">
-        <title lang="en">timberwolves @ blazers</title>
     </programme>
     <programme start="20270204000000 +0000" stop="20270204040000 +0000" channel="basketball_1">
         <title lang="en">knicks @ pistons</title>
@@ -381,8 +366,8 @@
     <programme start="20270207200000 +0000" stop="20270208000000 +0000" channel="basketball_1">
         <title lang="en">nuggets @ hawks</title>
     </programme>
-    <programme start="20270208000000 +0000" stop="20270208040000 +0000" channel="basketball_1">
-        <title lang="en">celtics @ 76ers</title>
+    <programme start="20270208023000 +0000" stop="20270208063000 +0000" channel="basketball_1">
+        <title lang="en">knicks @ thunder</title>
     </programme>
     <programme start="20270209000000 +0000" stop="20270209040000 +0000" channel="basketball_1">
         <title lang="en">pelicans @ pacers</title>
@@ -414,14 +399,8 @@
     <programme start="20270215220000 +0000" stop="20270216020000 +0000" channel="basketball_1">
         <title lang="en">spurs @ heat</title>
     </programme>
-    <programme start="20270216020000 +0000" stop="20270216060000 +0000" channel="basketball_1">
-        <title lang="en">pistons @ jazz</title>
-    </programme>
     <programme start="20270217000000 +0000" stop="20270217040000 +0000" channel="basketball_1">
         <title lang="en">bucks @ cavaliers</title>
-    </programme>
-    <programme start="20270217040000 +0000" stop="20270217080000 +0000" channel="basketball_1">
-        <title lang="en">rockets @ clippers</title>
     </programme>
     <programme start="20270218000000 +0000" stop="20270218040000 +0000" channel="basketball_1">
         <title lang="en">raptors @ nets</title>
@@ -453,9 +432,6 @@
     <programme start="20270303000000 +0000" stop="20270303040000 +0000" channel="basketball_1">
         <title lang="en">celtics @ pacers</title>
     </programme>
-    <programme start="20270303040000 +0000" stop="20270303080000 +0000" channel="basketball_1">
-        <title lang="en">clippers @ blazers</title>
-    </programme>
     <programme start="20270304000000 +0000" stop="20270304040000 +0000" channel="basketball_1">
         <title lang="en">bulls @ hawks</title>
     </programme>
@@ -468,26 +444,20 @@
     <programme start="20270306200000 +0000" stop="20270307000000 +0000" channel="basketball_1">
         <title lang="en">pacers @ heat</title>
     </programme>
-    <programme start="20270307000000 +0000" stop="20270307040000 +0000" channel="basketball_1">
-        <title lang="en">jazz @ wizards</title>
+    <programme start="20270307010000 +0000" stop="20270307050000 +0000" channel="basketball_1">
+        <title lang="en">pelicans @ grizzlies</title>
     </programme>
     <programme start="20270307180000 +0000" stop="20270307220000 +0000" channel="basketball_1">
         <title lang="en">76ers @ celtics</title>
     </programme>
-    <programme start="20270307220000 +0000" stop="20270308020000 +0000" channel="basketball_1">
-        <title lang="en">blazers @ bulls</title>
-    </programme>
-    <programme start="20270308030000 +0000" stop="20270308070000 +0000" channel="basketball_1">
-        <title lang="en">rockets @ warriors</title>
+    <programme start="20270308003000 +0000" stop="20270308043000 +0000" channel="basketball_1">
+        <title lang="en">knicks @ spurs</title>
     </programme>
     <programme start="20270309000000 +0000" stop="20270309040000 +0000" channel="basketball_1">
         <title lang="en">jazz @ 76ers</title>
     </programme>
     <programme start="20270310000000 +0000" stop="20270310040000 +0000" channel="basketball_1">
         <title lang="en">suns @ magic</title>
-    </programme>
-    <programme start="20270310040000 +0000" stop="20270310080000 +0000" channel="basketball_1">
-        <title lang="en">blazers @ warriors</title>
     </programme>
     <programme start="20270311000000 +0000" stop="20270311040000 +0000" channel="basketball_1">
         <title lang="en">pelicans @ nets</title>
@@ -518,9 +488,6 @@
     </programme>
     <programme start="20270316230000 +0000" stop="20270317030000 +0000" channel="basketball_1">
         <title lang="en">knicks @ wizards</title>
-    </programme>
-    <programme start="20270317030000 +0000" stop="20270317070000 +0000" channel="basketball_1">
-        <title lang="en">nuggets @ clippers</title>
     </programme>
     <programme start="20270317230000 +0000" stop="20270318030000 +0000" channel="basketball_1">
         <title lang="en">bulls @ 76ers</title>
@@ -561,8 +528,8 @@
     <programme start="20270327190000 +0000" stop="20270327230000 +0000" channel="basketball_1">
         <title lang="en">spurs @ pistons</title>
     </programme>
-    <programme start="20270327230000 +0000" stop="20270328030000 +0000" channel="basketball_1">
-        <title lang="en">warriors @ wizards</title>
+    <programme start="20270328000000 +0000" stop="20270328040000 +0000" channel="basketball_1">
+        <title lang="en">celtics @ heat</title>
     </programme>
     <programme start="20270328163000 +0000" stop="20270328203000 +0000" channel="basketball_1">
         <title lang="en">knicks @ magic</title>
@@ -570,17 +537,11 @@
     <programme start="20270328220000 +0000" stop="20270329020000 +0000" channel="basketball_1">
         <title lang="en">mavericks @ wizards</title>
     </programme>
-    <programme start="20270329020000 +0000" stop="20270329060000 +0000" channel="basketball_1">
-        <title lang="en">76ers @ nuggets</title>
-    </programme>
     <programme start="20270329230000 +0000" stop="20270330030000 +0000" channel="basketball_1">
         <title lang="en">timberwolves @ hawks</title>
     </programme>
     <programme start="20270330230000 +0000" stop="20270331030000 +0000" channel="basketball_1">
         <title lang="en">heat @ nets</title>
-    </programme>
-    <programme start="20270331030000 +0000" stop="20270331070000 +0000" channel="basketball_1">
-        <title lang="en">rockets @ blazers</title>
     </programme>
     <programme start="20270331230000 +0000" stop="20270401030000 +0000" channel="basketball_1">
         <title lang="en">raptors @ pistons</title>
@@ -597,20 +558,14 @@
     <programme start="20270404170000 +0000" stop="20270404210000 +0000" channel="basketball_1">
         <title lang="en">hawks @ 76ers</title>
     </programme>
-    <programme start="20270404210000 +0000" stop="20270405010000 +0000" channel="basketball_1">
-        <title lang="en">grizzlies @ nuggets</title>
-    </programme>
-    <programme start="20270405020000 +0000" stop="20270405060000 +0000" channel="basketball_1">
-        <title lang="en">spurs @ lakers</title>
+    <programme start="20270404220000 +0000" stop="20270405020000 +0000" channel="basketball_1">
+        <title lang="en">warriors @ kings</title>
     </programme>
     <programme start="20270405230000 +0000" stop="20270406030000 +0000" channel="basketball_1">
         <title lang="en">heat @ magic</title>
     </programme>
     <programme start="20270406230000 +0000" stop="20270407030000 +0000" channel="basketball_1">
         <title lang="en">pacers @ nets</title>
-    </programme>
-    <programme start="20270407030000 +0000" stop="20270407070000 +0000" channel="basketball_1">
-        <title lang="en">suns @ warriors</title>
     </programme>
     <programme start="20270407230000 +0000" stop="20270408030000 +0000" channel="basketball_1">
         <title lang="en">pacers @ pistons</title>
@@ -654,9 +609,6 @@
     <programme start="20261213203000 +0000" stop="20261214003000 +0000" channel="basketball_2">
         <title lang="en">raptors @ thunder</title>
     </programme>
-    <programme start="20261214020000 +0000" stop="20261214060000 +0000" channel="basketball_2">
-        <title lang="en">pelicans @ kings</title>
-    </programme>
     <programme start="20261215000000 +0000" stop="20261215040000 +0000" channel="basketball_2">
         <title lang="en">nets @ pistons</title>
     </programme>
@@ -679,7 +631,7 @@
         <title lang="en">rockets @ raptors</title>
     </programme>
     <programme start="20261221010000 +0000" stop="20261221050000 +0000" channel="basketball_2">
-        <title lang="en">pistons @ celtics</title>
+        <title lang="en">warriors @ bucks</title>
     </programme>
     <programme start="20261222000000 +0000" stop="20261222040000 +0000" channel="basketball_2">
         <title lang="en">kings @ magic</title>
@@ -723,8 +675,11 @@
     <programme start="20270102003000 +0000" stop="20270102043000 +0000" channel="basketball_2">
         <title lang="en">clippers @ raptors</title>
     </programme>
-    <programme start="20270103000000 +0000" stop="20270103040000 +0000" channel="basketball_2">
-        <title lang="en">timberwolves @ pacers</title>
+    <programme start="20270102220000 +0000" stop="20270103020000 +0000" channel="basketball_2">
+        <title lang="en">knicks @ nuggets</title>
+    </programme>
+    <programme start="20270103030000 +0000" stop="20270103070000 +0000" channel="basketball_2">
+        <title lang="en">celtics @ blazers</title>
     </programme>
     <programme start="20270103223000 +0000" stop="20270104023000 +0000" channel="basketball_2">
         <title lang="en">nets @ bucks</title>
@@ -774,11 +729,8 @@
     <programme start="20270117180000 +0000" stop="20270117220000 +0000" channel="basketball_2">
         <title lang="en">pacers @ wizards</title>
     </programme>
-    <programme start="20270117220000 +0000" stop="20270118020000 +0000" channel="basketball_2">
-        <title lang="en">kings @ jazz</title>
-    </programme>
-    <programme start="20270118020000 +0000" stop="20270118060000 +0000" channel="basketball_2">
-        <title lang="en">bucks @ lakers</title>
+    <programme start="20270117230000 +0000" stop="20270118030000 +0000" channel="basketball_2">
+        <title lang="en">warriors @ heat</title>
     </programme>
     <programme start="20270118193000 +0000" stop="20270118233000 +0000" channel="basketball_2">
         <title lang="en">76ers @ hawks</title>
@@ -822,8 +774,8 @@
     <programme start="20270130200000 +0000" stop="20270131000000 +0000" channel="basketball_2">
         <title lang="en">nuggets @ thunder</title>
     </programme>
-    <programme start="20270131000000 +0000" stop="20270131040000 +0000" channel="basketball_2">
-        <title lang="en">wizards @ pacers</title>
+    <programme start="20270131003000 +0000" stop="20270131043000 +0000" channel="basketball_2">
+        <title lang="en">pelicans @ cavaliers</title>
     </programme>
     <programme start="20270131230000 +0000" stop="20270201030000 +0000" channel="basketball_2">
         <title lang="en">nets @ magic</title>
@@ -852,8 +804,8 @@
     <programme start="20270207200000 +0000" stop="20270208000000 +0000" channel="basketball_2">
         <title lang="en">warriors @ pistons</title>
     </programme>
-    <programme start="20270208023000 +0000" stop="20270208063000 +0000" channel="basketball_2">
-        <title lang="en">knicks @ thunder</title>
+    <programme start="20270208033000 +0000" stop="20270208073000 +0000" channel="basketball_2">
+        <title lang="en">rockets @ kings</title>
     </programme>
     <programme start="20270209000000 +0000" stop="20270209040000 +0000" channel="basketball_2">
         <title lang="en">nets @ 76ers</title>
@@ -873,8 +825,8 @@
     <programme start="20270213200000 +0000" stop="20270214000000 +0000" channel="basketball_2">
         <title lang="en">mavericks @ nets</title>
     </programme>
-    <programme start="20270214000000 +0000" stop="20270214040000 +0000" channel="basketball_2">
-        <title lang="en">bucks @ wizards</title>
+    <programme start="20270214013000 +0000" stop="20270214053000 +0000" channel="basketball_2">
+        <title lang="en">warriors @ knicks</title>
     </programme>
     <programme start="20270214180000 +0000" stop="20270214220000 +0000" channel="basketball_2">
         <title lang="en">raptors @ celtics</title>
@@ -906,8 +858,8 @@
     <programme start="20270228203000 +0000" stop="20270301003000 +0000" channel="basketball_2">
         <title lang="en">lakers @ mavericks</title>
     </programme>
-    <programme start="20270301003000 +0000" stop="20270301043000 +0000" channel="basketball_2">
-        <title lang="en">bucks @ knicks</title>
+    <programme start="20270301023000 +0000" stop="20270301063000 +0000" channel="basketball_2">
+        <title lang="en">heat @ rockets</title>
     </programme>
     <programme start="20270302000000 +0000" stop="20270302040000 +0000" channel="basketball_2">
         <title lang="en">bulls @ pistons</title>
@@ -933,8 +885,8 @@
     <programme start="20270307203000 +0000" stop="20270308003000 +0000" channel="basketball_2">
         <title lang="en">timberwolves @ nuggets</title>
     </programme>
-    <programme start="20270308003000 +0000" stop="20270308043000 +0000" channel="basketball_2">
-        <title lang="en">knicks @ spurs</title>
+    <programme start="20270308030000 +0000" stop="20270308070000 +0000" channel="basketball_2">
+        <title lang="en">rockets @ warriors</title>
     </programme>
     <programme start="20270309000000 +0000" stop="20270309040000 +0000" channel="basketball_2">
         <title lang="en">nets @ pacers</title>
@@ -1003,13 +955,13 @@
         <title lang="en">pelicans @ mavericks</title>
     </programme>
     <programme start="20270327230000 +0000" stop="20270328030000 +0000" channel="basketball_2">
-        <title lang="en">jazz @ hawks</title>
+        <title lang="en">warriors @ wizards</title>
     </programme>
     <programme start="20270328190000 +0000" stop="20270328230000 +0000" channel="basketball_2">
         <title lang="en">grizzlies @ nets</title>
     </programme>
-    <programme start="20270328230000 +0000" stop="20270329030000 +0000" channel="basketball_2">
-        <title lang="en">celtics @ pelicans</title>
+    <programme start="20270328233000 +0000" stop="20270329033000 +0000" channel="basketball_2">
+        <title lang="en">thunder @ timberwolves</title>
     </programme>
     <programme start="20270329230000 +0000" stop="20270330030000 +0000" channel="basketball_2">
         <title lang="en">heat @ cavaliers</title>
@@ -1032,8 +984,8 @@
     <programme start="20270404180000 +0000" stop="20270404220000 +0000" channel="basketball_2">
         <title lang="en">nets @ bucks</title>
     </programme>
-    <programme start="20270404220000 +0000" stop="20270405020000 +0000" channel="basketball_2">
-        <title lang="en">warriors @ kings</title>
+    <programme start="20270404233000 +0000" stop="20270405033000 +0000" channel="basketball_2">
+        <title lang="en">celtics @ knicks</title>
     </programme>
     <programme start="20270405230000 +0000" stop="20270406030000 +0000" channel="basketball_2">
         <title lang="en">nets @ cavaliers</title>
@@ -1092,8 +1044,8 @@
     <programme start="20261220210000 +0000" stop="20261221010000 +0000" channel="basketball_3">
         <title lang="en">suns @ grizzlies</title>
     </programme>
-    <programme start="20261221010000 +0000" stop="20261221050000 +0000" channel="basketball_3">
-        <title lang="en">warriors @ bucks</title>
+    <programme start="20261221030000 +0000" stop="20261221070000 +0000" channel="basketball_3">
+        <title lang="en">pacers @ clippers</title>
     </programme>
     <programme start="20261222000000 +0000" stop="20261222040000 +0000" channel="basketball_3">
         <title lang="en">knicks @ cavaliers</title>
@@ -1104,8 +1056,8 @@
     <programme start="20261224000000 +0000" stop="20261224040000 +0000" channel="basketball_3">
         <title lang="en">nets @ magic</title>
     </programme>
-    <programme start="20261226230000 +0000" stop="20261227030000 +0000" channel="basketball_3">
-        <title lang="en">pelicans @ nets</title>
+    <programme start="20261226220000 +0000" stop="20261227020000 +0000" channel="basketball_3">
+        <title lang="en">pacers @ jazz</title>
     </programme>
     <programme start="20261227230000 +0000" stop="20261228030000 +0000" channel="basketball_3">
         <title lang="en">nets @ heat</title>
@@ -1176,6 +1128,9 @@
     <programme start="20270117203000 +0000" stop="20270118003000 +0000" channel="basketball_3">
         <title lang="en">blazers @ thunder</title>
     </programme>
+    <programme start="20270118020000 +0000" stop="20270118060000 +0000" channel="basketball_3">
+        <title lang="en">bucks @ lakers</title>
+    </programme>
     <programme start="20270118200000 +0000" stop="20270119000000 +0000" channel="basketball_3">
         <title lang="en">celtics @ wizards</title>
     </programme>
@@ -1215,8 +1170,8 @@
     <programme start="20270130003000 +0000" stop="20270130043000 +0000" channel="basketball_3">
         <title lang="en">clippers @ nets</title>
     </programme>
-    <programme start="20270131003000 +0000" stop="20270131043000 +0000" channel="basketball_3">
-        <title lang="en">pelicans @ cavaliers</title>
+    <programme start="20270131000000 +0000" stop="20270131040000 +0000" channel="basketball_3">
+        <title lang="en">wizards @ pacers</title>
     </programme>
     <programme start="20270131230000 +0000" stop="20270201030000 +0000" channel="basketball_3">
         <title lang="en">celtics @ raptors</title>
@@ -1245,9 +1200,6 @@
     <programme start="20270207203000 +0000" stop="20270208003000 +0000" channel="basketball_3">
         <title lang="en">jazz @ timberwolves</title>
     </programme>
-    <programme start="20270208033000 +0000" stop="20270208073000 +0000" channel="basketball_3">
-        <title lang="en">rockets @ kings</title>
-    </programme>
     <programme start="20270209000000 +0000" stop="20270209040000 +0000" channel="basketball_3">
         <title lang="en">heat @ hawks</title>
     </programme>
@@ -1265,9 +1217,6 @@
     </programme>
     <programme start="20270213203000 +0000" stop="20270214003000 +0000" channel="basketball_3">
         <title lang="en">pistons @ blazers</title>
-    </programme>
-    <programme start="20270214013000 +0000" stop="20270214053000 +0000" channel="basketball_3">
-        <title lang="en">warriors @ knicks</title>
     </programme>
     <programme start="20270214180000 +0000" stop="20270214220000 +0000" channel="basketball_3">
         <title lang="en">nets @ heat</title>
@@ -1296,8 +1245,8 @@
     <programme start="20270228210000 +0000" stop="20270301010000 +0000" channel="basketball_3">
         <title lang="en">raptors @ pacers</title>
     </programme>
-    <programme start="20270301023000 +0000" stop="20270301063000 +0000" channel="basketball_3">
-        <title lang="en">heat @ rockets</title>
+    <programme start="20270301033000 +0000" stop="20270301073000 +0000" channel="basketball_3">
+        <title lang="en">blazers @ clippers</title>
     </programme>
     <programme start="20270302010000 +0000" stop="20270302050000 +0000" channel="basketball_3">
         <title lang="en">jazz @ pelicans</title>
@@ -1316,6 +1265,9 @@
     </programme>
     <programme start="20270306223000 +0000" stop="20270307023000 +0000" channel="basketball_3">
         <title lang="en">hawks @ cavaliers</title>
+    </programme>
+    <programme start="20270307220000 +0000" stop="20270308020000 +0000" channel="basketball_3">
+        <title lang="en">blazers @ bulls</title>
     </programme>
     <programme start="20270308033000 +0000" stop="20270308073000 +0000" channel="basketball_3">
         <title lang="en">nets @ lakers</title>
@@ -1380,14 +1332,14 @@
     <programme start="20270327000000 +0000" stop="20270327040000 +0000" channel="basketball_3">
         <title lang="en">clippers @ thunder</title>
     </programme>
-    <programme start="20270328000000 +0000" stop="20270328040000 +0000" channel="basketball_3">
-        <title lang="en">celtics @ heat</title>
+    <programme start="20270327230000 +0000" stop="20270328030000 +0000" channel="basketball_3">
+        <title lang="en">jazz @ hawks</title>
     </programme>
     <programme start="20270328190000 +0000" stop="20270328230000 +0000" channel="basketball_3">
         <title lang="en">lakers @ rockets</title>
     </programme>
-    <programme start="20270328233000 +0000" stop="20270329033000 +0000" channel="basketball_3">
-        <title lang="en">thunder @ timberwolves</title>
+    <programme start="20270329010000 +0000" stop="20270329050000 +0000" channel="basketball_3">
+        <title lang="en">raptors @ suns</title>
     </programme>
     <programme start="20270329230000 +0000" stop="20270330030000 +0000" channel="basketball_3">
         <title lang="en">clippers @ pistons</title>
@@ -1407,8 +1359,8 @@
     <programme start="20270404190000 +0000" stop="20270404230000 +0000" channel="basketball_3">
         <title lang="en">nets @ cavaliers</title>
     </programme>
-    <programme start="20270404233000 +0000" stop="20270405033000 +0000" channel="basketball_3">
-        <title lang="en">celtics @ knicks</title>
+    <programme start="20270405020000 +0000" stop="20270405060000 +0000" channel="basketball_3">
+        <title lang="en">spurs @ lakers</title>
     </programme>
     <programme start="20270406000000 +0000" stop="20270406040000 +0000" channel="basketball_3">
         <title lang="en">wizards @ pelicans</title>
@@ -1460,9 +1412,6 @@
     </programme>
     <programme start="20261220230000 +0000" stop="20261221030000 +0000" channel="basketball_4">
         <title lang="en">jazz @ cavaliers</title>
-    </programme>
-    <programme start="20261221030000 +0000" stop="20261221070000 +0000" channel="basketball_4">
-        <title lang="en">pacers @ clippers</title>
     </programme>
     <programme start="20261222003000 +0000" stop="20261222043000 +0000" channel="basketball_4">
         <title lang="en">blazers @ nets</title>
@@ -1539,8 +1488,8 @@
     <programme start="20270117013000 +0000" stop="20270117053000 +0000" channel="basketball_4">
         <title lang="en">pistons @ rockets</title>
     </programme>
-    <programme start="20270117230000 +0000" stop="20270118030000 +0000" channel="basketball_4">
-        <title lang="en">warriors @ heat</title>
+    <programme start="20270117220000 +0000" stop="20270118020000 +0000" channel="basketball_4">
+        <title lang="en">kings @ jazz</title>
     </programme>
     <programme start="20270120003000 +0000" stop="20270120043000 +0000" channel="basketball_4">
         <title lang="en">blazers @ heat</title>
@@ -1647,9 +1596,6 @@
     <programme start="20270228213000 +0000" stop="20270301013000 +0000" channel="basketball_4">
         <title lang="en">hawks @ magic</title>
     </programme>
-    <programme start="20270301033000 +0000" stop="20270301073000 +0000" channel="basketball_4">
-        <title lang="en">blazers @ clippers</title>
-    </programme>
     <programme start="20270302013000 +0000" stop="20270302053000 +0000" channel="basketball_4">
         <title lang="en">warriors @ rockets</title>
     </programme>
@@ -1665,8 +1611,8 @@
     <programme start="20270306010000 +0000" stop="20270306050000 +0000" channel="basketball_4">
         <title lang="en">bucks @ pelicans</title>
     </programme>
-    <programme start="20270307010000 +0000" stop="20270307050000 +0000" channel="basketball_4">
-        <title lang="en">pelicans @ grizzlies</title>
+    <programme start="20270307000000 +0000" stop="20270307040000 +0000" channel="basketball_4">
+        <title lang="en">jazz @ wizards</title>
     </programme>
     <programme start="20270309010000 +0000" stop="20270309050000 +0000" channel="basketball_4">
         <title lang="en">hawks @ grizzlies</title>
@@ -1775,6 +1721,9 @@
     </programme>
     <programme start="20261213013000 +0000" stop="20261213053000 +0000" channel="basketball_5">
         <title lang="en">knicks @ heat</title>
+    </programme>
+    <programme start="20261214000000 +0000" stop="20261214040000 +0000" channel="basketball_5">
+        <title lang="en">clippers @ spurs</title>
     </programme>
     <programme start="20261215010000 +0000" stop="20261215050000 +0000" channel="basketball_5">
         <title lang="en">bucks @ mavericks</title>
@@ -1926,11 +1875,17 @@
     <programme start="20270213010000 +0000" stop="20270213050000 +0000" channel="basketball_5">
         <title lang="en">clippers @ grizzlies</title>
     </programme>
+    <programme start="20270214000000 +0000" stop="20270214040000 +0000" channel="basketball_5">
+        <title lang="en">bucks @ wizards</title>
+    </programme>
     <programme start="20270214190000 +0000" stop="20270214230000 +0000" channel="basketball_5">
         <title lang="en">nuggets @ rockets</title>
     </programme>
     <programme start="20270216010000 +0000" stop="20270216050000 +0000" channel="basketball_5">
         <title lang="en">magic @ thunder</title>
+    </programme>
+    <programme start="20270217040000 +0000" stop="20270217080000 +0000" channel="basketball_5">
+        <title lang="en">rockets @ clippers</title>
     </programme>
     <programme start="20270218000000 +0000" stop="20270218040000 +0000" channel="basketball_5">
         <title lang="en">bucks @ cavaliers</title>
@@ -2022,8 +1977,8 @@
     <programme start="20270328020000 +0000" stop="20270328060000 +0000" channel="basketball_5">
         <title lang="en">bucks @ blazers</title>
     </programme>
-    <programme start="20270329010000 +0000" stop="20270329050000 +0000" channel="basketball_5">
-        <title lang="en">raptors @ suns</title>
+    <programme start="20270328230000 +0000" stop="20270329030000 +0000" channel="basketball_5">
+        <title lang="en">celtics @ pelicans</title>
     </programme>
     <programme start="20270330000000 +0000" stop="20270330040000 +0000" channel="basketball_5">
         <title lang="en">mavericks @ bucks</title>
@@ -2064,8 +2019,8 @@
     <programme start="20261211003000 +0000" stop="20261211043000 +0000" channel="basketball_6">
         <title lang="en">cavaliers @ heat</title>
     </programme>
-    <programme start="20261213023000 +0000" stop="20261213063000 +0000" channel="basketball_6">
-        <title lang="en">nuggets @ jazz</title>
+    <programme start="20261213020000 +0000" stop="20261213060000 +0000" channel="basketball_6">
+        <title lang="en">timberwolves @ suns</title>
     </programme>
     <programme start="20261215010000 +0000" stop="20261215050000 +0000" channel="basketball_6">
         <title lang="en">warriors @ grizzlies</title>
@@ -2077,7 +2032,7 @@
         <title lang="en">magic @ nets</title>
     </programme>
     <programme start="20261221000000 +0000" stop="20261221040000 +0000" channel="basketball_6">
-        <title lang="en">spurs @ pelicans</title>
+        <title lang="en">thunder @ hawks</title>
     </programme>
     <programme start="20261222010000 +0000" stop="20261222050000 +0000" channel="basketball_6">
         <title lang="en">suns @ timberwolves</title>
@@ -2139,6 +2094,9 @@
     <programme start="20270123010000 +0000" stop="20270123050000 +0000" channel="basketball_6">
         <title lang="en">mavericks @ pelicans</title>
     </programme>
+    <programme start="20270124020000 +0000" stop="20270124060000 +0000" channel="basketball_6">
+        <title lang="en">bucks @ nuggets</title>
+    </programme>
     <programme start="20270125000000 +0000" stop="20270125040000 +0000" channel="basketball_6">
         <title lang="en">clippers @ knicks</title>
     </programme>
@@ -2157,8 +2115,11 @@
     <programme start="20270130023000 +0000" stop="20270130063000 +0000" channel="basketball_6">
         <title lang="en">nets @ timberwolves</title>
     </programme>
-    <programme start="20270201010000 +0000" stop="20270201050000 +0000" channel="basketball_6">
-        <title lang="en">blazers @ nuggets</title>
+    <programme start="20270131023000 +0000" stop="20270131063000 +0000" channel="basketball_6">
+        <title lang="en">grizzlies @ jazz</title>
+    </programme>
+    <programme start="20270201000000 +0000" stop="20270201040000 +0000" channel="basketball_6">
+        <title lang="en">lakers @ nets</title>
     </programme>
     <programme start="20270202020000 +0000" stop="20270202060000 +0000" channel="basketball_6">
         <title lang="en">cavaliers @ jazz</title>
@@ -2178,6 +2139,9 @@
     <programme start="20270207013000 +0000" stop="20270207053000 +0000" channel="basketball_6">
         <title lang="en">lakers @ spurs</title>
     </programme>
+    <programme start="20270208000000 +0000" stop="20270208040000 +0000" channel="basketball_6">
+        <title lang="en">celtics @ 76ers</title>
+    </programme>
     <programme start="20270209010000 +0000" stop="20270209050000 +0000" channel="basketball_6">
         <title lang="en">magic @ bucks</title>
     </programme>
@@ -2196,6 +2160,9 @@
     <programme start="20270214190000 +0000" stop="20270214230000 +0000" channel="basketball_6">
         <title lang="en">clippers @ pelicans</title>
     </programme>
+    <programme start="20270216020000 +0000" stop="20270216060000 +0000" channel="basketball_6">
+        <title lang="en">pistons @ jazz</title>
+    </programme>
     <programme start="20270218000000 +0000" stop="20270218040000 +0000" channel="basketball_6">
         <title lang="en">mavericks @ magic</title>
     </programme>
@@ -2204,6 +2171,9 @@
     </programme>
     <programme start="20270227030000 +0000" stop="20270227070000 +0000" channel="basketball_6">
         <title lang="en">lakers @ nuggets</title>
+    </programme>
+    <programme start="20270301003000 +0000" stop="20270301043000 +0000" channel="basketball_6">
+        <title lang="en">bucks @ knicks</title>
     </programme>
     <programme start="20270302023000 +0000" stop="20270302063000 +0000" channel="basketball_6">
         <title lang="en">wizards @ suns</title>
@@ -2268,8 +2238,14 @@
     <programme start="20270328020000 +0000" stop="20270328060000 +0000" channel="basketball_6">
         <title lang="en">raptors @ kings</title>
     </programme>
+    <programme start="20270329020000 +0000" stop="20270329060000 +0000" channel="basketball_6">
+        <title lang="en">76ers @ nuggets</title>
+    </programme>
     <programme start="20270330000000 +0000" stop="20270330040000 +0000" channel="basketball_6">
         <title lang="en">pacers @ bulls</title>
+    </programme>
+    <programme start="20270331030000 +0000" stop="20270331070000 +0000" channel="basketball_6">
+        <title lang="en">rockets @ blazers</title>
     </programme>
     <programme start="20270401000000 +0000" stop="20270401040000 +0000" channel="basketball_6">
         <title lang="en">suns @ spurs</title>
@@ -2310,6 +2286,9 @@
     <programme start="20261219010000 +0000" stop="20261219050000 +0000" channel="basketball_7">
         <title lang="en">clippers @ heat</title>
     </programme>
+    <programme start="20261221000000 +0000" stop="20261221040000 +0000" channel="basketball_7">
+        <title lang="en">spurs @ pelicans</title>
+    </programme>
     <programme start="20261222010000 +0000" stop="20261222050000 +0000" channel="basketball_7">
         <title lang="en">grizzlies @ pelicans</title>
     </programme>
@@ -2337,8 +2316,8 @@
     <programme start="20270109030000 +0000" stop="20270109070000 +0000" channel="basketball_7">
         <title lang="en">pistons @ lakers</title>
     </programme>
-    <programme start="20270111020000 +0000" stop="20270111060000 +0000" channel="basketball_7">
-        <title lang="en">nets @ kings</title>
+    <programme start="20270111000000 +0000" stop="20270111040000 +0000" channel="basketball_7">
+        <title lang="en">bulls @ suns</title>
     </programme>
     <programme start="20270113030000 +0000" stop="20270113070000 +0000" channel="basketball_7">
         <title lang="en">magic @ blazers</title>
@@ -2363,6 +2342,9 @@
     </programme>
     <programme start="20270126010000 +0000" stop="20270126050000 +0000" channel="basketball_7">
         <title lang="en">timberwolves @ grizzlies</title>
+    </programme>
+    <programme start="20270127040000 +0000" stop="20270127080000 +0000" channel="basketball_7">
+        <title lang="en">thunder @ lakers</title>
     </programme>
     <programme start="20270128013000 +0000" stop="20270128053000 +0000" channel="basketball_7">
         <title lang="en">pelicans @ rockets</title>
@@ -2420,6 +2402,9 @@
     </programme>
     <programme start="20270309030000 +0000" stop="20270309070000 +0000" channel="basketball_7">
         <title lang="en">nuggets @ kings</title>
+    </programme>
+    <programme start="20270310040000 +0000" stop="20270310080000 +0000" channel="basketball_7">
+        <title lang="en">blazers @ warriors</title>
     </programme>
     <programme start="20270311030000 +0000" stop="20270311070000 +0000" channel="basketball_7">
         <title lang="en">nuggets @ blazers</title>
@@ -2496,8 +2481,8 @@
     <programme start="20261230030000 +0000" stop="20261230070000 +0000" channel="basketball_8">
         <title lang="en">nets @ blazers</title>
     </programme>
-    <programme start="20270103030000 +0000" stop="20270103070000 +0000" channel="basketball_8">
-        <title lang="en">celtics @ blazers</title>
+    <programme start="20270103020000 +0000" stop="20270103060000 +0000" channel="basketball_8">
+        <title lang="en">kings @ suns</title>
     </programme>
     <programme start="20270104010000 +0000" stop="20270104050000 +0000" channel="basketball_8">
         <title lang="en">kings @ thunder</title>
@@ -2534,6 +2519,9 @@
     </programme>
     <programme start="20270129023000 +0000" stop="20270129063000 +0000" channel="basketball_8">
         <title lang="en">heat @ bucks</title>
+    </programme>
+    <programme start="20270203040000 +0000" stop="20270203080000 +0000" channel="basketball_8">
+        <title lang="en">timberwolves @ blazers</title>
     </programme>
     <programme start="20270205030000 +0000" stop="20270205070000 +0000" channel="basketball_8">
         <title lang="en">mavericks @ nuggets</title>
@@ -2658,6 +2646,9 @@
     <programme start="20270226030000 +0000" stop="20270226070000 +0000" channel="basketball_9">
         <title lang="en">mavericks @ warriors</title>
     </programme>
+    <programme start="20270303040000 +0000" stop="20270303080000 +0000" channel="basketball_9">
+        <title lang="en">clippers @ blazers</title>
+    </programme>
     <programme start="20270312033000 +0000" stop="20270312073000 +0000" channel="basketball_9">
         <title lang="en">cavaliers @ clippers</title>
     </programme>
@@ -2677,7 +2668,7 @@
         <title lang="en">grizzlies @ rockets</title>
     </programme>
     <programme start="20270404210000 +0000" stop="20270405010000 +0000" channel="basketball_9">
-        <title lang="en">blazers @ jazz</title>
+        <title lang="en">grizzlies @ nuggets</title>
     </programme>
     <programme start="20270407020000 +0000" stop="20270407060000 +0000" channel="basketball_9">
         <title lang="en">mavericks @ lakers</title>
@@ -2736,6 +2727,9 @@
     <programme start="20270226033000 +0000" stop="20270226073000 +0000" channel="basketball_10">
         <title lang="en">jazz @ clippers</title>
     </programme>
+    <programme start="20270317030000 +0000" stop="20270317070000 +0000" channel="basketball_10">
+        <title lang="en">nuggets @ clippers</title>
+    </programme>
     <programme start="20270325020000 +0000" stop="20270325060000 +0000" channel="basketball_10">
         <title lang="en">hawks @ kings</title>
     </programme>
@@ -2744,6 +2738,9 @@
     </programme>
     <programme start="20270403020000 +0000" stop="20270403060000 +0000" channel="basketball_10">
         <title lang="en">jazz @ blazers</title>
+    </programme>
+    <programme start="20270404210000 +0000" stop="20270405010000 +0000" channel="basketball_10">
+        <title lang="en">blazers @ jazz</title>
     </programme>
     <programme start="20270407023000 +0000" stop="20270407063000 +0000" channel="basketball_10">
         <title lang="en">timberwolves @ clippers</title>
@@ -2789,6 +2786,9 @@
     </programme>
     <programme start="20270403020000 +0000" stop="20270403060000 +0000" channel="basketball_11">
         <title lang="en">nuggets @ suns</title>
+    </programme>
+    <programme start="20270407030000 +0000" stop="20270407070000 +0000" channel="basketball_11">
+        <title lang="en">suns @ warriors</title>
     </programme>
     <programme start="20270410013000 +0000" stop="20270410053000 +0000" channel="basketball_11">
         <title lang="en">clippers @ jazz</title>

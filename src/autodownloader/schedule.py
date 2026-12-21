@@ -253,19 +253,21 @@ class Schedule:
 
     def _interferes_with_existing_game_on_channel(self,game: dict, channel: int) -> bool:
         existing_games = self.schedule["channels"][channel]["games"]
-        return any(self._windows_overlap(game, existing_game) for existing_game in existing_games)
+        return any(self._windows_conflict(game, existing_game) for existing_game in existing_games)
 
-    def _windows_overlap(self, game: dict, existing_game: dict) -> bool:
+    def _windows_conflict(self, game: dict, existing_game: dict) -> bool:
         """True when the two game windows share at least one instant.
 
-        Windows that only touch — one ends exactly when the other begins — do
-        not overlap, so back-to-back games can share a channel.
+        Windows that only touch — one ends exactly when the other begins —
+        conflict too: at any instant a channel's live-game lookup ranks the
+        game that just ended and the game that just started identically, so
+        back-to-back games need separate channels to stay tellable apart.
         """
         game_start = datetime.fromisoformat(game["time_start"])
         game_end = datetime.fromisoformat(game["time_end"])
         existing_start = datetime.fromisoformat(existing_game["time_start"])
         existing_end = datetime.fromisoformat(existing_game["time_end"])
-        return game_start < existing_end and existing_start < game_end
+        return game_start <= existing_end and existing_start <= game_end
     
     def _add_game_to_channel(self,game: dict, channel: id):
         if channel in self.schedule["channels"]:

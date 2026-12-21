@@ -109,22 +109,22 @@ def games_by_channel(schedule: Schedule) -> dict:
     }
 
 
-def windows_overlap(game: dict, other: dict) -> bool:
+def windows_conflict(game: dict, other: dict) -> bool:
     game_start = datetime.fromisoformat(game["time_start"])
     game_end = datetime.fromisoformat(game["time_end"])
     other_start = datetime.fromisoformat(other["time_start"])
     other_end = datetime.fromisoformat(other["time_end"])
-    return game_start < other_end and other_start < game_end
+    return game_start <= other_end and other_start <= game_end
 
 
 def test_overlapping_games_take_new_channels_and_reuse_finished_ones():
-    # g2 overlaps g1 and so needs channel 2; g3 overlaps g2 but not g1, so it
-    # belongs back on channel 1.
+    # g2 overlaps g1 and so needs channel 2; g3 starts after g1 has ended
+    # with a gap between the windows, so it belongs back on channel 1.
     schedule = Schedule()
     schedule.add_games([
         make_game("g1", "12", "15"),
         make_game("g2", "13", "16"),
-        make_game("g3", "15", "18"),
+        make_game("g3", "16", "19"),
     ])
     assert games_by_channel(schedule) == {1: ["g1", "g3"], 2: ["g2"]}
 
@@ -135,22 +135,23 @@ def test_add_games_ignores_input_order():
     games = [
         make_game("g1", "12", "15"),
         make_game("g2", "13", "16"),
-        make_game("g3", "15", "18"),
+        make_game("g3", "16", "19"),
     ]
     schedule = Schedule()
     schedule.add_games(list(reversed(games)))
     assert games_by_channel(schedule) == {1: ["g1", "g3"], 2: ["g2"]}
 
 
-def test_back_to_back_games_share_a_channel():
-    # The first window ends exactly when the second begins; touching windows
-    # are not an overlap.
+def test_back_to_back_games_take_separate_channels():
+    # g1 ends exactly when g2 begins, so g2 cannot stay on channel 1; g3
+    # touches g2 but not g1, and g1's window leaves room, so it reuses 1.
     schedule = Schedule()
     schedule.add_games([
         make_game("g1", "00", "04"),
         make_game("g2", "04", "08"),
+        make_game("g3", "08", "12"),
     ])
-    assert games_by_channel(schedule) == {1: ["g1", "g2"]}
+    assert games_by_channel(schedule) == {1: ["g1", "g3"], 2: ["g2"]}
 
 
 def test_every_game_sits_on_the_lowest_free_channel():
@@ -166,7 +167,7 @@ def test_every_game_sits_on_the_lowest_free_channel():
                     if int(lower_channel) >= int(channel):
                         break
                     lower_games = channels[lower_channel]["games"]
-                    assert any(windows_overlap(game, other) for other in lower_games), (
+                    assert any(windows_conflict(game, other) for other in lower_games), (
                         f"{sport}: {game['id']} on channel {channel} "
                         f"but channel {lower_channel} was free"
                     )
