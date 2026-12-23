@@ -289,6 +289,7 @@ class Stream_repackager_ffmpeg(Stream_repackager):
     source_segment_key_limit: ClassVar[int] = 50
     segment_file_limit: ClassVar[int] = 12
     pts_anchor: ClassVar[float] = 10000.0
+    restart_gap: ClassVar[float] = 0.04
 
     def __init__(
         self,
@@ -320,7 +321,7 @@ class Stream_repackager_ffmpeg(Stream_repackager):
         self._stable_run_notified = False
         self._source_segment_urls: dict[str, str] = {}
         self._last_dump_time = 0.0
-        self._pts_anchor_time = None
+        self._continuation_timestamp = None
 
     def set_output_dir(self):
         self.output_dir = self.segment_parent_dir / f"{self.stream_id}/"
@@ -499,18 +500,54 @@ class Stream_repackager_ffmpeg(Stream_repackager):
             temp_file.unlink(missing_ok=True)
 
     def _output_ts_offset(self) -> float:
-        """PTS offset that keeps the player timeline advancing across restarts.
+        """PTS offset that continues the timeline from the last written content.
 
-        ffmpeg normalizes input timestamps to ~0, so -output_ts_offset
-        effectively sets the absolute output start. The anchor advances with
-        real time, so every restart begins above the previous run's timestamps
-        and the player never sees a backward jump. ffmpeg silently ignores
-        negative offsets, so this value must never go negative.
+        ffmpeg normalizes input timestamps to ~0, and _start_ffmpeg passes
+        -muxdelay 0 so its HLS output begins exactly at this offset instead of
+        a fixed lead-in above it. Continuing from the highest timestamp the
+        previous run actually wrote (rather than from a wall clock) keeps the
+        player timeline continuous across restarts with no holes or overlaps,
+        and makes it track the content instead of real time. A stall, a slow
+        restart, or a drifting provider clock no longer punches a hole into
+        the recording. ffmpeg silently ignores negative offsets, so this value
+        must never go negative.
         """
-        if self._pts_anchor_time is None:
-            self._pts_anchor_time = time.monotonic()
-        elapsed = time.monotonic() - self._pts_anchor_time
-        return max(0.0, self.pts_anchor + elapsed)
+        last_written = self._get_last_written_timestamp()
+        if last_written is not None:
+            self._continuation_timestamp = last_written
+        if self._continuation_timestamp is not None:
+            return self._continuation_timestamp + self.restart_gap
+        return self.pts_anchor
+
+    def _get_last_written_timestamp(self) -> float | None:
+        """Highest timestamp in the newest segment on disk, or None if there are none.
+
+        A restart happens while ffmpeg is dead, so the newest complete segment
+        is the previous run's final output and its highest PTS is exactly where
+        the timeline must pick up.
+        """
+        segments = sorted(self.output_dir.glob("seg_*.ts"), key=lambda path: path.name)
+        if not segments:
+            return None
+        return self._get_segment_highest_pts(segments[-1])
+
+    def _get_segment_highest_pts(self, segment_path: Path) -> float | None:
+        try:
+            completed = subprocess.run(
+                ["ffprobe", "-v", "error",
+                 "-show_entries", "packet=pts_time", "-of", "csv=p=0",
+                 str(segment_path)],
+                capture_output=True, text=True, timeout=15,
+            )
+        except (subprocess.TimeoutExpired, OSError):
+            return None
+        pts_values = []
+        for token in completed.stdout.replace(",", " ").split():
+            try:
+                pts_values.append(float(token))
+            except ValueError:
+                pass
+        return max(pts_values) if pts_values else None
 
     def _start_ffmpeg(self, start_number: int = 1) -> subprocess.Popen:
         self._stable_run_notified = False
@@ -529,6 +566,7 @@ class Stream_repackager_ffmpeg(Stream_repackager):
             "-headers", header_string,
             "-i", self.source_playlist_url(),
             "-c", "copy",
+            "-muxdelay", "0",
             "-output_ts_offset", f"{self._output_ts_offset():.3f}",
             "-f", "hls",
             "-hls_segment_type", "mpegts",

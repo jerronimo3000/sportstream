@@ -30,6 +30,29 @@ class Fake_process:
         self.returncode = -9
 
 
+class Fake_completed:
+    def __init__(self, stdout):
+        self.stdout = stdout
+        self.returncode = 0
+
+
+class Ffprobe_stub:
+    """Stands in for subprocess.run so a test controls what ffprobe 'sees'.
+
+    Setting highest_pts makes every probed segment report that as its only
+    packet timestamp; leaving it None makes ffprobe find nothing.
+    """
+
+    def __init__(self):
+        self.highest_pts = None
+        self.calls = []
+
+    def run(self, command, **kwargs):
+        self.calls.append(command)
+        stdout = "" if self.highest_pts is None else f"{self.highest_pts},\n"
+        return Fake_completed(stdout)
+
+
 @pytest.fixture
 def processes(monkeypatch):
     started = []
@@ -47,6 +70,9 @@ def processes(monkeypatch):
 def repackager_env(monkeypatch, processes):
     monkeypatch.setattr(Stream_repackager_ffmpeg, "segment_parent_dir", Path("/tmp/opencode/sportstream_test"))
     monkeypatch.setattr(Stream_repackager_ffmpeg, "check_interval", 3600)
+    ffprobe = Ffprobe_stub()
+    monkeypatch.setattr("autodownloader.plugins.subprocess.run", ffprobe.run)
+    return ffprobe
 
 
 @pytest.fixture
@@ -160,20 +186,47 @@ def test_reconnect_removes_orphaned_temp_files(repackager_env, playlist_request,
 def test_start_applies_positive_pts_offset(repackager_env, playlist_request, processes):
     repackager = Stream_repackager_ffmpeg("game1", playlist_request)
     offset = float(command_value(processes[-1].command, "-output_ts_offset"))
-    assert offset >= Stream_repackager_ffmpeg.pts_anchor
+    assert offset == Stream_repackager_ffmpeg.pts_anchor
     repackager.stop()
 
 
-def test_pts_offset_advances_with_time_across_restarts(repackager_env, playlist_request, processes, monkeypatch):
-    base = 1_000_000.0
-    clock = {"now": base}
-    monkeypatch.setattr("autodownloader.plugins.time.monotonic", lambda: clock["now"])
+def test_start_disables_mux_delay(repackager_env, playlist_request, processes):
+    # ffmpeg's default mux delay starts its output a fixed lead-in above
+    # -output_ts_offset; zeroing it is what makes the continuation offset land
+    # exactly where the previous run left off, for any stream.
     repackager = Stream_repackager_ffmpeg("game1", playlist_request)
+    assert command_value(processes[-1].command, "-muxdelay") == "0"
+    repackager.stop()
+
+
+def test_pts_offset_continues_from_last_written_segment(repackager_env, playlist_request, processes):
+    # The offset must resume from the timestamp the previous run actually
+    # reached, not from a wall clock, so a restart punches no hole in the
+    # player timeline. -muxdelay 0 (see test_start_disables_mux_delay) removes
+    # ffmpeg's default mux delay so the new run begins exactly here.
+    repackager = Stream_repackager_ffmpeg("game1", playlist_request)
+    (repackager.output_dir / "seg_00000005.ts").touch()
+    repackager_env.highest_pts = 15918.208
+    repackager.reconnect()
+    offset = float(command_value(processes[-1].command, "-output_ts_offset"))
+    expected = 15918.208 + Stream_repackager_ffmpeg.restart_gap
+    assert offset == pytest.approx(expected)
+    repackager.stop()
+
+
+def test_pts_offset_holds_last_known_when_probe_fails(repackager_env, playlist_request, processes):
+    # A corrupt or unreadable segment must not drag the timeline back to the
+    # anchor; the last timestamp the repackager saw is the safe floor.
+    repackager = Stream_repackager_ffmpeg("game1", playlist_request)
+    (repackager.output_dir / "seg_00000001.ts").touch()
+    repackager_env.highest_pts = 20000.0
+    repackager.reconnect()
     first = float(command_value(processes[-1].command, "-output_ts_offset"))
-    clock["now"] = base + 100
+
+    repackager_env.highest_pts = None
     repackager.reconnect()
     second = float(command_value(processes[-1].command, "-output_ts_offset"))
-    assert second - first == 100
+    assert second == pytest.approx(first)
     repackager.stop()
 
 
