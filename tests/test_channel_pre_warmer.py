@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from autodownloader.game_data import Game
+from autodownloader.game_data import Game, Schedule_store
 from autodownloader.main import (
     Channel_pre_warmer,
     Stream_coordinator,
@@ -8,9 +8,8 @@ from autodownloader.main import (
 from autodownloader.plugins import Site_plugin
 
 
-# Mid-game for the bucks vs grizzlies game in the real schedule.json, whose
-# window (2026-12-12T22:00Z -> 2026-12-13T02:00Z) is the only open one at
-# this moment across both sports' channels.
+# Mid-game inside the window of the live game that install_live_game_schedule
+# puts into the schedule store (2026-12-12T22:00Z -> 2026-12-13T02:00Z).
 MID_GAME = datetime.fromisoformat("2026-12-12T23:00:00+00:00")
 
 
@@ -43,7 +42,31 @@ def stub_plugin_factory(monkeypatch, started: list[str]):
     monkeypatch.setattr("autodownloader.main.Crackstreams_gy", factory)
 
 
+def install_live_game_schedule(monkeypatch):
+    """Replace the schedule store with one channel holding a game live at MID_GAME.
+
+    The pre-warmer reads the schedule through game_data.SCHEDULE_STORE, so a
+    synthetic store keeps these tests independent of the data files on disk.
+    "spurs" is a real team key so the league lookup in nearest_game succeeds.
+    """
+    live_game = {
+        "team_1": "spurs",
+        "team_2": "cavaliers",
+        "time_start": "2026-12-12T22:00:00+00:00",
+        "time_end": "2026-12-13T02:00:00+00:00",
+        "id": "11162612122200",
+    }
+    synthetic_schedule = {
+        "basketball": {"channels": {"1": {"games": [live_game]}}},
+    }
+    monkeypatch.setattr(
+        "autodownloader.game_data.SCHEDULE_STORE",
+        Schedule_store(synthetic_schedule),
+    )
+
+
 def test_warm_all_channels_starts_plugin_for_live_game(monkeypatch):
+    install_live_game_schedule(monkeypatch)
     pre_warmer = make_pre_warmer()
     started: list[str] = []
     stub_plugin_factory(monkeypatch, started)

@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import re
 import hashlib
+import tempfile
 import zlib
 from flask import Response
 import requests
@@ -58,6 +59,12 @@ TS_SYNC_BYTE = 0x47
 TS_PACKET_SIZE = 188
 MIN_TS_SYNC_RATIO = 0.9
 TS_ALIGNMENT_SEARCH_LIMIT = 65536
+WEBP_RIFF_SIGNATURE = b"RIFF"
+WEBP_FORMAT_TAG = b"WEBP"
+WEBP_DECODE_TIMEOUT_SECONDS = 60
+PLAYER_SEGMENT_DECODER_SCRIPT = (
+    Path(__file__).resolve().parent / "segment_decoder" / "decode_segment.js"
+)
 
 
 def decode_png_to_pixels(png_body: bytes) -> bytes | None:
@@ -148,27 +155,115 @@ def _find_gzip_ts(pixels: bytes) -> bytes | None:
             return payload
 
 
-def extract_ts_from_png_body(body: bytes) -> bytes | None:
+def _decode_webp_with_player_wasm(webp_body: bytes) -> bytes | None:
+    """Recover TS from a WEBP-wrapped segment with the provider's own decoder.
+
+    The CDN's WEBP disguise hides the TS in an encrypted alpha plane that only
+    the provider's client_media.wasm can decode, so the vendored
+    segment_decoder/ directory runs that exact WASM decoder under node.
+    Returns None when node is missing, the decoder errors, or it times out.
+    """
+    node_path = shutil.which("node")
+    if node_path is None:
+        print("[segment-extract] node is not on PATH; WEBP decoder unavailable")
+        return None
+    with tempfile.TemporaryDirectory() as work_dir:
+        input_path = Path(work_dir) / "segment.webp"
+        output_path = Path(work_dir) / "segment.ts"
+        input_path.write_bytes(webp_body)
+        try:
+            completed = subprocess.run(
+                [
+                    node_path, str(PLAYER_SEGMENT_DECODER_SCRIPT),
+                    str(input_path), str(output_path),
+                ],
+                capture_output=True,
+                timeout=WEBP_DECODE_TIMEOUT_SECONDS,
+            )
+        except subprocess.TimeoutExpired:
+            print(f"[segment-extract] WEBP decoder timed out after {WEBP_DECODE_TIMEOUT_SECONDS}s")
+            return None
+        if completed.returncode != 0:
+            detail = completed.stderr.decode("utf-8", "replace").strip()
+            print(f"[segment-extract] WEBP decoder failed: {detail}")
+            return None
+        return output_path.read_bytes()
+
+
+def _extract_ts_from_png_pixels(body: bytes) -> tuple[bytes | None, str]:
+    if body[:8] != PNG_SIGNATURE:
+        return None, "png-pixels: not a PNG body"
+    pixels = decode_png_to_pixels(body)
+    if pixels is None:
+        return None, "png-pixels: ffmpeg could not decode the image"
+    payload = _find_gzip_ts(pixels)
+    if payload is not None:
+        return payload, ""
+    offset = find_ts_alignment(pixels)
+    if offset is None:
+        return None, "png-pixels: no gzip stream and no TS alignment in the pixels"
+    return pixels[offset:], ""
+
+
+def _extract_ts_from_webp_wasm(body: bytes) -> tuple[bytes | None, str]:
+    if body[:4] != WEBP_RIFF_SIGNATURE or body[8:12] != WEBP_FORMAT_TAG:
+        return None, "webp-wasm: not a WEBP body"
+    decoded = _decode_webp_with_player_wasm(body)
+    if decoded is None:
+        return None, "webp-wasm: the player decoder produced no TS"
+    if not _is_mpeg_ts(decoded):
+        return None, "webp-wasm: decoder output is not MPEG-TS"
+    return decoded, ""
+
+
+def _extract_ts_from_raw_body(body: bytes) -> tuple[bytes | None, str]:
+    """Scan the body as-is: plain TS, a gzip stream, or TS trailing the image.
+
+    This is what recovers segments whose disguise sits outside the decoded
+    pixels, e.g. a valid PNG with raw MPEG-TS appended after its IEND chunk.
+    """
+    payload = _find_gzip_ts(body)
+    if payload is not None:
+        return payload, ""
+    offset = find_ts_alignment(body)
+    if offset is None:
+        return None, "raw-body: no gzip stream and no TS alignment in the body"
+    return body[offset:], ""
+
+
+def segment_extraction_strategies():
+    """Every known way the CDN disguises a segment, tried in order.
+
+    Each strategy returns (payload, failure_note): the payload when it
+    recovered MPEG-TS, otherwise an empty note explaining why it did not.
+    The CDN switches disguise without notice, so new disguises are added
+    here as additional strategies rather than replacements.
+    """
+    return [
+        _extract_ts_from_png_pixels,
+        _extract_ts_from_webp_wasm,
+        _extract_ts_from_raw_body,
+    ]
+
+
+def extract_ts_from_segment_body(body: bytes) -> bytes | None:
     """Clean MPEG-TS bytes from a source segment body, or None if unrecoverable.
 
-    Accepts plain TS (trimmed to whole packets), gzip-compressed TS wrapped in
-    PNG pixels, and raw TS buried in PNG pixel data (the CDN disguises its
-    segments as images); rejects anything else, including error pages.
+    Tries every extraction strategy in turn; when all of them fail, logs why
+    each one failed, so the rejected body (saved to the dumps directory by
+    the caller) can be diagnosed later.
     """
-    if body[:8] == PNG_SIGNATURE:
-        pixels = decode_png_to_pixels(body)
-        if pixels is None:
-            return None
-    else:
-        pixels = body
-
-    payload = _find_gzip_ts(pixels)
-    if payload is None:
-        offset = find_ts_alignment(pixels)
-        if offset is None:
-            return None
-        payload = pixels[offset:]
-    return payload[: len(payload) // TS_PACKET_SIZE * TS_PACKET_SIZE]
+    failure_notes = []
+    for strategy in segment_extraction_strategies():
+        payload, failure_note = strategy(body)
+        if payload is not None:
+            return payload[: len(payload) // TS_PACKET_SIZE * TS_PACKET_SIZE]
+        failure_notes.append(failure_note)
+    print(
+        f"[segment-extract] no strategy recovered TS from a {len(body)}-byte body: "
+        + "; ".join(failure_notes)
+    )
+    return None
 
 
 def _is_master_playlist(text: str) -> bool:

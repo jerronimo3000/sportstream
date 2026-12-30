@@ -146,7 +146,7 @@ def source_segment(stream_id: str, segment_key: str):
     body = repackager.fetch_source_segment(segment_key)
     if body is None:
         return Response(status=502)
-    segment = extract_ts_from_png_body(body)
+    segment = extract_ts_from_segment_body(body)
     if segment is None:
         repackager.dump_failed_segment(body)
         return Response(status=502)
