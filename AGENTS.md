@@ -46,6 +46,15 @@ or test paths.
   `Stream_repackager_ffmpeg` transmuxes to `/dev/shm/sportstream/<stream_id>/` →
   playlist segment URLs are rewritten to the server's own
   `/playlist/<stream_id>/segments/<id>.ts`.
+- Source segments arrive disguised (gzip/TS inside PNG pixels, WEBP with an
+  encrypted alpha plane, or TS trailing an image); `extract_ts_from_segment_body`
+  (plugins.py) tries a chain of strategies — the PNG-pixel path, the vendored
+  player WASM decoder (`segment_decoder/`, runs under **node**, which must stay
+  on PATH), and a raw-body TS/gzip scan — logging `[segment-extract]` failure
+  reasons when all fail; rejected bodies are dumped to
+  `/dev/shm/sportstream/dumps/`. New disguises are added as additional
+  strategies, never replacements. Decoder provenance and the re-vendoring
+  procedure: `docs/investigations/2026-12-30_webp-wrapped-segments.md`.
 - No video is served until the source stream is recognized and ffmpeg has written
   the first playlist: channel routes answer 503 + `Retry-After: 5` until then.
   Clients retry (TVH's `tvhe_pipe_command.sh` loops ffmpeg, so a 503 is just a
@@ -91,3 +100,15 @@ or test paths.
 - Existing code does not follow the global style guide (e.g., `Game_data_manager`,
   `Crackstreams_gy` snake/Camel mixes). Match local file style when editing; don't
   bulk-rename.
+
+## Investigation records
+
+`docs/investigations/` holds self-contained write-ups of past debugging sessions
+(evidence, diagnosis, fix plans). Write the record for an investigation in the
+same session that produced the findings, as part of presenting the fix — not
+deferred to live verification or later cleanup. Read the relevant one before
+working on its area — e.g. `2026-12-13_mid-game-freezes.md` covers the Jellyfin
+mid-game freeze diagnosis and the unimplemented 3-layer fix plan
+(`tools/hls_client_harness/` reproduces the client-side failure modes it
+describes); `2026-12-30_webp-wrapped-segments.md` covers the WEBP-wrapped
+segment disguise, the vendored WASM decoder, and the open restart-mystery item.
